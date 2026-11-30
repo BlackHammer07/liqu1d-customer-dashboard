@@ -1,0 +1,118 @@
+# TASKS — Customer Dashboard
+
+## Convenciones
+
+- **Prioridades:**
+  - **P0:** obligatorio. Solo depende de otras P0; con todas las P0 completas, el repo es entregable, incluidos el responsive y la accesibilidad básicos.
+  - **P1:** valorado o extra.
+  - **P2:** opcional, de última prioridad.
+- **Estado:** `[ ]` pendiente · `[x]` completada. Solo se marca en el commit aprobado por el responsable técnico.
+- **Commit:** `type(scope): summary [TASK-ID]`, por ejemplo `feat(dashboard): add customer filters [FE-05]`. Lo hace el ejecutor (o el responsable) **únicamente después de la aprobación explícita** del responsable.
+- **Verificación estándar** (desde FE-01): `npm run check && npm run lint && npm run test && npm run build`.
+
+## Resumen
+
+| Estado | ID | Prio | Tarea | Depende de | AC |
+|---|---|---|---|---|---|
+| [ ] | FE-01 | P0 | Scaffold, configuración y layout base | — | 09 |
+| [ ] | FE-02 | P0 | Tipos, lógica de dominio y formato + tests | FE-01 | 02, 03 |
+| [ ] | FE-03 | P0 | API mock `GET /api/customers` | FE-02 | 08 |
+| [ ] | FE-04 | P0 | Cliente HTTP `api.ts` + tests | FE-02 | 07 |
+| [ ] | FE-05 | P0 | Componentes de presentación (responsive y accesibles) | FE-02 | 04, 06, 11 |
+| [ ] | FE-06 | P0 | Componentes de estado | FE-01 | 05, 11 |
+| [ ] | FE-07 | P0 | Página Customer Dashboard + verificación responsive y a11y | FE-03, FE-04, FE-05, FE-06 | 01–06, 11 |
+| [ ] | FE-08 | P0 | README | FE-07 | 10 |
+| [ ] | FE-09 | P1 | Detalle de cliente | FE-07 | 12 |
+| [ ] | FE-10 | P1 | Pulido de accesibilidad y responsive | FE-07 | 14 |
+| [ ] | INT-01 | P1 | Integración con el backend real | FE-07 + BE-06 (customer-api) | 13 |
+| [ ] | FE-11 | P2 | Test de componente de `StatusBadge` | FE-05 | 15 |
+
+## Detalle
+
+### FE-01 · P0 · Scaffold
+- **Entregables:**
+  - Proyecto generado con `npx sv create` (minimal, TypeScript, add-ons tailwindcss, vitest, eslint y prettier) sin sobrescribir `docs/` ni `AGENTS.md`.
+  - `tsconfig` estricto.
+  - `app.html` con `lang="es"`.
+  - `app.css` con Tailwind.
+  - `+layout.svelte` con header y contenedor.
+  - `+page.svelte` provisional con el `h1` "Customer Dashboard".
+  - `.env.example`.
+  - `.gitignore` que incluya `.env`.
+  - `.gitattributes` con `* text=auto eol=lf`.
+  - README mínimo.
+- **Fuera de alcance:** lógica, componentes y mock.
+- **AC:** la verificación estándar pasa y `npm run dev` muestra el título.
+
+### FE-02 · P0 · Dominio
+- **Entregables:** `lib/types.ts`, `lib/customers.ts`, `lib/format.ts` y sus tests (`customers.test.ts`, `format.test.ts`).
+- **AC:** FE-AC-02 y FE-AC-03 (a nivel de unidad).
+
+### FE-03 · P0 · API mock
+- **Entregables:**
+  - `lib/server/mock-customers.ts`.
+  - `routes/api/customers/+server.ts`: GET con `?status=` validado (422 con el formato del contrato si es inválido), escenarios `ok`/`empty`/`error` y latencia de unos 400 ms.
+- **AC:** FE-AC-08.
+
+### FE-04 · P0 · Cliente HTTP
+- **Entregables:** `lib/api.ts` (`ApiError`, `listCustomers`; `getCustomer` también aquí porque es trivial y lo cubre el contrato) y `lib/api.test.ts` con fetch simulado.
+- **AC:** FE-AC-07.
+
+### FE-05 · P0 · Componentes de presentación
+- **Entregables:** `StatusBadge`, `CustomerFilters`, `CustomerTable` y `CustomerCardList`.
+- **Requisitos incluidos:** RWD-1…3 y A11Y-1…4 y 6 aplicados en el markup y las clases.
+- **AC:** FE-AC-04; aporta a FE-AC-06 y FE-AC-11.
+
+### FE-06 · P0 · Componentes de estado
+- **Entregables:** `LoadingState`, `ErrorState` y `EmptyState` (variantes `no-data` y `no-results`).
+- **AC:** aporta a FE-AC-05 y FE-AC-11.
+
+### FE-07 · P0 · Página del dashboard
+- **Entregables:** `routes/+page.svelte` con el estado de ARCHITECTURE §6, UI-1…6, `aria-busy`, contador con `aria-live` y `<title>`.
+- **Verificación manual obligatoria** (se documenta en el reporte):
+  1. `MOCK_SCENARIO` en `ok`, `empty` y `error`, incluido "Reintentar".
+  2. Filtro, búsqueda, combinación de ambos y "Limpiar filtros".
+  3. Anchos de 375, 768 y 1280 px.
+  4. Recorrido completo con teclado (Tab, Shift+Tab, Enter) con el foco visible.
+- **AC:** FE-AC-01…06 y FE-AC-11.
+
+### FE-08 · P0 · README
+- **Contenido:**
+  - Descripción.
+  - Stack.
+  - Requisitos (Node LTS).
+  - Instalación y ejecución (`npm install`, `npm run dev`).
+  - Scripts de verificación.
+  - Variables de entorno.
+  - Escenarios del mock (`MOCK_SCENARIO`).
+  - Cómo conectar con `customer-api` (`PUBLIC_API_BASE_URL` y `CORS_ORIGINS`).
+  - Estructura.
+  - Decisiones técnicas (D1–D11, resumidas).
+  - Límites conocidos.
+- **AC:** FE-AC-10.
+
+### FE-09 · P1 · Detalle
+- **Entregables:**
+  - `routes/api/customers/[id]/+server.ts` (mock: 404 `CUSTOMER_NOT_FOUND`, respeta `MOCK_SCENARIO`).
+  - `routes/customers/[id]/+page.ts` y `+page.svelte`.
+  - `routes/+error.svelte`.
+  - Enlace "Ver detalle" en `CustomerTable` y `CustomerCardList`.
+  - Actualización del README.
+- **AC:** FE-AC-12.
+
+### FE-10 · P1 · Pulido de accesibilidad y responsive
+- **Entregables:** ajustes surgidos de Lighthouse y de la revisión en un navegador adicional; anotar los hallazgos en el reporte.
+- **AC:** FE-AC-14.
+
+### INT-01 · P1 · Integración real
+- **Pasos:**
+  1. Levantar `customer-api` en `:8000` con `CORS_ORIGINS=http://localhost:5173`.
+  2. Crear clientes con `curl`.
+  3. Ejecutar el frontend con `PUBLIC_API_BASE_URL=http://localhost:8000`.
+  4. Verificar la lista, el filtro, la búsqueda y el detalle (si FE-09 está hecha).
+  5. Documentar el procedimiento en ambos README.
+- **AC:** FE-AC-13.
+
+### FE-11 · P2 · Test de componente
+- **Entregables:** configuración de `@testing-library/svelte` (si `sv` no la dejó lista) y `StatusBadge.test.ts`.
+- **AC:** FE-AC-15.
