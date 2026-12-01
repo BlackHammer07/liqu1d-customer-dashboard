@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { FILTER_OPTIONS, STATUS_META, filterCustomers } from '#lib/customers.js';
+import {
+	FILTER_OPTIONS,
+	STATUS_META,
+	filterCustomers,
+	summarizeCustomers
+} from '#lib/customers.js';
 import { CUSTOMER_STATUSES, type Customer } from '#lib/types.js';
 
 const CUSTOMERS: readonly Customer[] = [
@@ -106,6 +111,10 @@ describe('STATUS_META', () => {
 	it.each(CUSTOMER_STATUSES)('defines a non-empty badgeClass for %s', (status) => {
 		expect(STATUS_META[status].badgeClass.trim().length).toBeGreaterThan(0);
 	});
+
+	it.each(CUSTOMER_STATUSES)('defines a non-empty dotClass for %s', (status) => {
+		expect(STATUS_META[status].dotClass.trim().length).toBeGreaterThan(0);
+	});
 });
 
 describe('FILTER_OPTIONS', () => {
@@ -122,5 +131,25 @@ describe('FILTER_OPTIONS', () => {
 			'Pendientes',
 			'Bloqueados'
 		]);
+	});
+});
+
+describe('summarizeCustomers', () => {
+	it('returns all zeros for an empty list', () => {
+		expect(summarizeCustomers([])).toEqual({
+			total: 0,
+			ACTIVE: 0,
+			PENDING: 0,
+			BLOCKED: 0
+		});
+	});
+
+	it('counts the total and each status for a mixed list', () => {
+		expect(summarizeCustomers(CUSTOMERS)).toEqual({
+			total: 4,
+			ACTIVE: 2,
+			PENDING: 1,
+			BLOCKED: 1
+		});
 	});
 });

@@ -30,3 +30,25 @@ export function formatDateTime(iso: string): string {
 		timeStyle: 'short'
 	}).format(date);
 }
+
+/**
+ * Extracts up to two initials from a name: the first letter of the first word
+ * and the first letter of the last word. Unicode-safe via Array.from.
+ */
+export function getInitials(name: string): string {
+	const words = name.split(' ').filter((word) => word.length > 0);
+
+	if (words.length === 0) {
+		return '?';
+	}
+
+	const first = Array.from(words[0])[0].toLocaleUpperCase('es-MX');
+
+	if (words.length === 1) {
+		return first;
+	}
+
+	const last = Array.from(words[words.length - 1])[0].toLocaleUpperCase('es-MX');
+
+	return first + last;
+}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime } from '#lib/format.js';
+import { formatDate, formatDateTime, getInitials } from '#lib/format.js';
 
 const ISO = '2026-12-01T03:21:02.164466Z';
 const originalTz = process.env.TZ;
@@ -45,5 +45,25 @@ describe('formatDateTime', () => {
 
 	it.each(['not-a-date', ''])('returns an em dash for the invalid input %j', (iso) => {
 		expect(formatDateTime(iso)).toBe('—');
+	});
+});
+
+describe('getInitials', () => {
+	it('uses the first letters of the first and last words', () => {
+		expect(getInitials('Juan Pérez')).toBe('JP');
+		expect(getInitials('María de los Ángeles González')).toBe('MG');
+	});
+
+	it('uses the first letter of a single word', () => {
+		expect(getInitials('  ana  ')).toBe('A');
+	});
+
+	it('uppercases accented letters', () => {
+		expect(getInitials('ángel ruiz')).toBe('ÁR');
+	});
+
+	it('returns a question mark for blank input', () => {
+		expect(getInitials('')).toBe('?');
+		expect(getInitials('   ')).toBe('?');
 	});
 });
