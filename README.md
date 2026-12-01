@@ -1,30 +1,220 @@
 # Customer Dashboard
 
-Aplicación web para visualizar la lista de clientes obtenida de una API REST (SvelteKit + Svelte 5 con runes, TypeScript estricto y Tailwind CSS v4).
+Aplicación web de solo lectura para visualizar clientes registrados en una plataforma financiera. Consume una API REST, permite buscar y filtrar la lista, y muestra estados de carga, error y vacío.
+
+Funcionalidades implementadas:
+
+- Listado de clientes con tabla en escritorio y tablet, y tarjetas en móvil.
+- Resumen informativo por estado (total, activos, pendientes y bloqueados).
+- Búsqueda por nombre o email.
+- Filtro por estado, combinable con la búsqueda.
+- Estados de carga, error con reintento, lista vacía y sin resultados.
+- Diseño responsive (375, 768, 1024 y 1280 px) y accesible.
+- Mock de API integrado con el mismo contrato que el backend.
+- Integración configurable con el backend real (`customer-api`).
+
+## Stack
+
+- SvelteKit 3
+- Svelte 5 (solo runes)
+- TypeScript 6 (estricto)
+- Vite 8
+- Tailwind CSS v4
+- Vitest 5
+
+Las versiones exactas están fijadas en `package-lock.json`.
 
 ## Requisitos
 
-- Node.js `>= 22.17` (requisito de `@sveltejs/kit` 3; probado con Node v24.19.0).
-- npm (se versiona `package-lock.json`).
+- **Recomendado y verificado: Node.js 24 LTS** (probado con Node.js 24.19.0 y npm 11.17.0).
+- Versiones compatibles según las dependencias: Node.js **22.17 o superior dentro de 22.x**, **24.x** o **26 o superior**. Node.js 23.x y 25.x **no** son compatibles (ESLint, `@sveltejs/vite-plugin-svelte` y Vitest 5 las excluyen) y, como `.npmrc` tiene `engine-strict=true`, `npm ci` fallaría en ellas.
+- El repositorio incluye `.npmrc` con `engine-strict=true`, así que npm rechaza versiones de Node.js que no cumplan los requisitos.
 
-## Instalación y ejecución
+## Instalación desde cero
 
 ```bash
-npm install
+git clone <URL-DEL-REPOSITORIO>
+cd customer-dashboard
+npm ci
+```
+
+> Sustituye `<URL-DEL-REPOSITORIO>` por la URL real del repositorio cuando esté disponible.
+
+`npm ci` instala exactamente las versiones de `package-lock.json`.
+
+## Ejecución
+
+```bash
 npm run dev
 ```
 
-La aplicación queda disponible en `http://localhost:5173`.
+La aplicación queda disponible en http://localhost:5173.
 
-## Scripts de verificación
+Si el puerto 5173 está ocupado:
+
+```bash
+npm run dev -- --port 5174
+```
+
+Build de producción y vista previa:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Configuración
+
+Las variables se declaran en `src/env.ts` y se leen al arrancar la aplicación.
+
+| Variable              | Ámbito                       | Valores                                       | Uso                                                                                                                     |
+| --------------------- | ---------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_API_BASE_URL` | Pública (cliente y servidor) | Por defecto `/api`                            | URL base de la API. `/api` usa el mock interno; `http://localhost:8000` usa el backend real. Se elimina la barra final. |
+| `MOCK_SCENARIO`       | Privada (solo servidor)      | `ok` \| `empty` \| `error` (por defecto `ok`) | Escenario que sirve el mock. Un valor no válido equivale a `ok`.                                                        |
+
+Puedes crear un archivo `.env` a partir de `.env.example`.
+
+PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+bash:
+
+```bash
+cp .env.example .env
+```
+
+También puedes definirlas como variables del proceso. PowerShell:
+
+```powershell
+$env:MOCK_SCENARIO = 'empty'
+npm run dev
+```
+
+bash:
+
+```bash
+MOCK_SCENARIO=empty npm run dev
+```
+
+Después de cambiar cualquiera de las variables, reinicia `npm run dev`.
+
+## Escenarios del mock
+
+El endpoint interno `/api/customers` sirve 12 clientes ficticios con una latencia de unos 400 ms y el mismo contrato que el backend, incluido el `422` cuando `?status=` no es válido.
+
+PowerShell:
+
+```powershell
+$env:MOCK_SCENARIO = 'empty'; npm run dev
+```
+
+Al terminar, elimina la variable:
+
+```powershell
+Remove-Item Env:MOCK_SCENARIO
+```
+
+bash:
+
+```bash
+MOCK_SCENARIO=error npm run dev
+```
+
+Qué se ve en cada escenario:
+
+- `ok`: resumen con 12/5/4/3 y el listado completo.
+- `empty`: resumen en ceros y el mensaje "Aún no hay clientes registrados.".
+- `error`: mensaje de error con el botón "Reintentar"; el resumen no se muestra.
+
+## Conectar con el backend real (`customer-api`)
+
+1. Arranca `customer-api` en el puerto 8000 siguiendo su README. Su `CORS_ORIGINS` por defecto ya permite `http://localhost:5173`.
+2. Arranca el frontend apuntando al backend.
+
+PowerShell:
+
+```powershell
+$env:PUBLIC_API_BASE_URL = 'http://localhost:8000'
+npm run dev
+```
+
+bash:
+
+```bash
+PUBLIC_API_BASE_URL=http://localhost:8000 npm run dev
+```
+
+Consideraciones:
+
+- Si cambias el puerto del frontend, añade ese origen a `CORS_ORIGINS` del backend.
+- Si cambias el puerto del backend, ajusta `PUBLIC_API_BASE_URL` en consecuencia.
+- El frontend solo consume `GET /customers` del contrato; no crea, edita ni cambia estados.
+
+La integración se probó con `customer-api` también en un puerto alternativo (8010) ajustando `PUBLIC_API_BASE_URL`; `CORS_ORIGINS` del backend debe incluir el origen del frontend.
+
+## Pruebas y calidad
 
 ```bash
 npm run check   # svelte-check (tipos)
-npm run lint    # prettier --check + eslint
-npm run test    # vitest run
+npm run lint    # Prettier + ESLint
+npm run test    # Vitest
 npm run build   # build de producción
 ```
 
-## Estado
+Las pruebas cubren:
 
-Tarea FE-01: scaffold, configuración y layout base. El resto de la funcionalidad se añade en las tareas siguientes de `docs/TASKS.md`.
+- filtrado por estado, búsqueda por nombre o email y combinación de ambos;
+- cálculo del resumen por estado;
+- formato de fechas en es-MX;
+- cliente HTTP: errores de red, errores HTTP y respuestas no válidas;
+- lógica del mock de la API (contrato, orden, validación y escenarios);
+- render SSR de los componentes.
+
+**Nota para Windows:** si `npm run test` informa que no encuentra pruebas o "Vitest failed to find the current suite", ejecútalo desde una ruta con la unidad en mayúscula (`C:\…`; por ejemplo, desde PowerShell o tras `cd C:\…`). Es una limitación de Vitest con la letra de unidad en minúscula, no del proyecto.
+
+## Arquitectura
+
+```
+src/
+├── app.css                 # Tailwind y tokens del sistema visual
+├── app.html                # <html lang="es">
+├── env.ts                  # variables declaradas con defineEnvVars()
+├── lib/
+│   ├── api.ts              # cliente HTTP (ApiError, listCustomers)
+│   ├── customers.ts        # filtrado y resumen (funciones puras)
+│   ├── format.ts           # fechas e iniciales
+│   ├── types.ts            # tipos del dominio
+│   ├── components/         # componentes presentacionales (Svelte 5)
+│   └── server/             # semilla y lógica pura del mock
+└── routes/
+    ├── +layout.svelte      # encabezado, contenedor y app.css
+    ├── +page.svelte        # Customer Dashboard
+    └── api/customers/      # mock GET /api/customers
+```
+
+Flujo de datos: la página llama a `listCustomers(PUBLIC_API_BASE_URL, fetch)`; el cliente HTTP hace `GET {PUBLIC_API_BASE_URL}/customers`, que responde con el mock interno o con el backend real. El estado de la pantalla es local a la página con runes (`$state`, `$derived`), sin stores globales.
+
+## Decisiones técnicas
+
+- **SvelteKit 3 y Svelte 5:** SvelteKit 3 es la versión vigente del generador oficial (`sv@latest`) y se usa Svelte 5 solo con runes.
+- **Aplicación de solo lectura:** el assessment pide consultar clientes; no hay creación, edición ni cambio de estado.
+- **Mock interno con el mismo contrato:** `/api` replica códigos, cuerpos y validaciones del backend, incluido el `422`.
+- **Filtrado en el cliente:** el backend no ofrece búsqueda por texto ni paginación; se filtra sobre la lista cargada.
+- **Estado local con runes:** la página concentra el estado y los componentes son presentacionales.
+- **Cliente HTTP aislado:** recibe la URL base y `fetch` por parámetro, valida la respuesta en tiempo de ejecución y traduce los errores a mensajes en español.
+- **Variables de entorno con `defineEnvVars`:** `PUBLIC_API_BASE_URL` es pública y `MOCK_SCENARIO`, privada; ambas con validación simple.
+- **Dirección visual "Modern Fintech SaaS":** tokens de Tailwind v4 (canvas, surface, ink, accent…) con contrastes comprobados en el diseño (texto y badges ≥ 4.5:1; bordes de controles ≥ 3:1).
+- **Resumen informativo:** se calcula sobre el conjunto completo cargado y no cambia al filtrar ni al buscar.
+- **Accesibilidad:** región `aria-live` persistente, `aria-busy` durante la carga, foco gestionado tras reintentar o limpiar filtros, etiquetas en los controles y tabla semántica. Se revisaron los contrastes de los tokens y de los badges; no se realizó una auditoría de conformidad WCAG completa.
+- **Fechas en es-MX:** `Intl.DateTimeFormat('es-MX')` en la zona horaria del navegador.
+
+## Limitaciones conocidas
+
+- Sin paginación: todo el filtrado y la búsqueda ocurren en el cliente.
+- Solo lectura: no se crean ni modifican clientes desde la interfaz.
+- Los datos del mock viven en memoria y se reinician al reiniciar el servidor.
+- No se implementó el extra opcional "Ver detalle".
+- En Windows, Vitest puede no encontrar las pruebas si se ejecuta desde una ruta con la unidad en minúscula (ver "Pruebas y calidad").

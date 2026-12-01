@@ -21,7 +21,7 @@
 | [x] | FE-05 | P0 | Sistema visual (tokens) y componentes de presentación, incluido `CustomerSummary` | FE-02 | 04, 06, 11, 16 |
 | [x] | FE-06 | P0 | Componentes de estado con la misma dirección visual | FE-05 | 05, 11 |
 | [x] | FE-07 | P0 | Layout + página Customer Dashboard + verificación visual, responsive y a11y | FE-03, FE-04, FE-05, FE-06 | 01–06, 11, 16 |
-| [ ] | FE-08 | P0 | README | FE-07 | 10 |
+| [x] | FE-08 | P0 | README | FE-07 | 10 |
 | [ ] | FE-09 | P1 | Detalle de cliente | FE-07 | 12 |
 | [ ] | FE-10 | P1 | Pulido de accesibilidad y responsive | FE-07 | 14 |
 | [ ] | INT-01 | P1 | Integración con el backend real | FE-07 + BE-06 (customer-api) | 13 |
