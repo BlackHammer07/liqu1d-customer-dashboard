@@ -7,6 +7,9 @@ import CustomerCardList from './CustomerCardList.svelte';
 import CustomerFilters from './CustomerFilters.svelte';
 import CustomerSummary from './CustomerSummary.svelte';
 import CustomerTable from './CustomerTable.svelte';
+import EmptyState from './EmptyState.svelte';
+import ErrorState from './ErrorState.svelte';
+import LoadingState from './LoadingState.svelte';
 import StatusBadge from './StatusBadge.svelte';
 
 const JUAN: Customer = {
@@ -77,6 +80,37 @@ describe('CustomerSummary', () => {
 		const { body } = render(CustomerSummary, { props: { customers: [] } });
 
 		expect((body.match(/>0<\/dd>/g) ?? []).length).toBe(4);
+	});
+
+	it('renders the counts in card order for a 3/2/1 fixture', () => {
+		const customers: readonly Customer[] = [
+			JUAN,
+			{
+				...ANA,
+				id: '9c1d2e40-4a5b-4c6d-8e7f-0a1b2c3d4e10',
+				email: 'activo.2@example.com',
+				status: 'ACTIVE'
+			},
+			{
+				...ANA,
+				id: '9c1d2e41-4a5b-4c6d-8e7f-0a1b2c3d4e11',
+				email: 'activo.3@example.com',
+				status: 'ACTIVE'
+			},
+			ANA,
+			{ ...ANA, id: '9c1d2e42-4a5b-4c6d-8e7f-0a1b2c3d4e12', email: 'pendiente.2@example.com' },
+			{
+				...ANA,
+				id: '9c1d2e43-4a5b-4c6d-8e7f-0a1b2c3d4e13',
+				email: 'bloqueado.1@example.com',
+				status: 'BLOCKED'
+			}
+		];
+		const { body } = render(CustomerSummary, { props: { customers } });
+
+		const values = [...body.matchAll(/>(\d+)<\/dd>/g)].map((match) => match[1]);
+
+		expect(values).toEqual(['6', '3', '2', '1']);
 	});
 });
 
@@ -149,5 +183,74 @@ describe('CustomerCardList', () => {
 			expect(body).toContain(`datetime="${customer.created_at}"`);
 			expect(body).toContain(formatDate(customer.created_at));
 		}
+	});
+});
+
+describe('LoadingState', () => {
+	it('renders four decorative summary cards', () => {
+		const { body } = render(LoadingState, { props: { variant: 'summary' } });
+
+		expect(body).toContain('aria-hidden="true"');
+		expect(body).toContain('animate-pulse');
+		expect(body).toContain('motion-reduce:animate-none');
+		expect((body.match(/rounded-xl/g) ?? []).length).toBe(4);
+		expect(body).not.toContain('Cargando clientes');
+		expect(body).not.toContain('<dd');
+	});
+
+	it('renders the list skeleton with responsive rows and a status message', () => {
+		const { body } = render(LoadingState, { props: { variant: 'list' } });
+
+		expect(body).toContain('role="status"');
+		expect(body).toContain('Cargando clientes…');
+		expect(body).toContain('aria-hidden="true"');
+		expect(body).toContain('animate-pulse');
+		expect(body).toContain('motion-reduce:animate-none');
+		expect(body).toContain('md:block');
+		expect(body).toContain('md:hidden');
+		expect((body.match(/lg:px-6/g) ?? []).length).toBe(5);
+		expect((body.match(/<li/g) ?? []).length).toBe(3);
+	});
+});
+
+describe('ErrorState', () => {
+	it('renders an alert with the message and a retry button', () => {
+		const { body } = render(ErrorState, {
+			props: { message: 'No se pudo conectar con el servidor.', onRetry: () => {} }
+		});
+
+		expect(body).toContain('role="alert"');
+		expect(body).toContain('No se pudieron cargar los clientes.');
+		expect(body).toContain('No se pudo conectar con el servidor.');
+		expect(body).toContain('<button type="button"');
+		expect(body).toContain('Reintentar');
+	});
+});
+
+describe('EmptyState', () => {
+	it('renders the no-data message without a button even when onClearFilters is passed', () => {
+		const { body } = render(EmptyState, {
+			props: { variant: 'no-data', onClearFilters: () => {} }
+		});
+
+		expect(body).toContain('Aún no hay clientes registrados.');
+		expect(body).not.toContain('<button');
+	});
+
+	it('renders the no-results message with a clear-filters button when the callback exists', () => {
+		const { body } = render(EmptyState, {
+			props: { variant: 'no-results', onClearFilters: () => {} }
+		});
+
+		expect(body).toContain('Ningún cliente coincide con los filtros.');
+		expect(body).toContain('<button type="button"');
+		expect(body).toContain('Limpiar filtros');
+	});
+
+	it('renders the no-results message without a button when the callback is missing', () => {
+		const { body } = render(EmptyState, { props: { variant: 'no-results' } });
+
+		expect(body).toContain('Ningún cliente coincide con los filtros.');
+		expect(body).not.toContain('<button');
 	});
 });
