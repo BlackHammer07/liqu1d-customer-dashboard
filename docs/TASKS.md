@@ -24,7 +24,7 @@
 | [x] | FE-08 | P0 | README | FE-07 | 10 |
 | [ ] | FE-09 | P1 | Detalle de cliente | FE-07 | 12 |
 | [ ] | FE-10 | P1 | Pulido de accesibilidad y responsive | FE-07 | 14 |
-| [ ] | INT-01 | P1 | Integración con el backend real | FE-07 + BE-06 (customer-api) | 13 |
+| [x] | INT-01 | P1 | Integración con el backend real | FE-07 + BE-06 (customer-api) | 13 |
 | [ ] | FE-11 | P2 | Test de componente de `StatusBadge` | FE-05 | 15 |
 
 ## Detalle
@@ -141,6 +141,7 @@
   3. Ejecutar el frontend con `PUBLIC_API_BASE_URL=http://localhost:8000`.
   4. Verificar la lista, el filtro, la búsqueda y el detalle (si FE-09 está hecha).
   5. Documentar el procedimiento en ambos README.
+- **Verificación realizada (adaptación aprobada):** los pasos 1 a 4 se automatizaron con un verificador E2E externo, no incluido en el repositorio. Este siembra los clientes por la API, en lugar de con `curl`. Si el puerto 8000 está ocupado, arranca el backend en el 8010 y ajusta `PUBLIC_API_BASE_URL`. Además, amplía la prueba con altas y cambios de estado por la API, la caída del backend y la recuperación con "Reintentar" (38/38). El detalle no se verificó porque FE-09 aún no estaba hecha.
 - **AC:** FE-AC-13.
 
 ### FE-11 · P2 · Test de componente

@@ -153,7 +153,7 @@ Consideraciones:
 - Si cambias el puerto del backend, ajusta `PUBLIC_API_BASE_URL` en consecuencia.
 - El frontend solo consume `GET /customers` del contrato; no crea, edita ni cambia estados.
 
-La integración se probó con `customer-api` también en un puerto alternativo (8010) ajustando `PUBLIC_API_BASE_URL`; `CORS_ORIGINS` del backend debe incluir el origen del frontend.
+La integración se verificó de extremo a extremo con `customer-api`: los datos reales aparecen en el dashboard, las altas y los cambios de estado hechos por la API se reflejan al recargar, y si el backend se detiene se muestra el error y la vista se recupera con "Reintentar". También se probó en un puerto alternativo (8010) ajustando `PUBLIC_API_BASE_URL`; `CORS_ORIGINS` del backend debe incluir el origen del frontend.
 
 ## Pruebas y calidad
 
