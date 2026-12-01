@@ -45,7 +45,7 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
 
 | ID | Decisión |
 |---|---|
-| D1 | Svelte 5 (solo runes), SvelteKit 2, TypeScript estricto, Tailwind CSS v4 y Vitest. |
+| D1 | Svelte 5 (solo runes), SvelteKit 3, TypeScript 6 estricto, Vite 8, Tailwind CSS v4 y Vitest 5. Requiere Node.js ≥ 22.17. Se adoptó SvelteKit 3 porque `sv@latest` (1.7.1) ya no genera SvelteKit 2. |
 | D2 | La UI es de solo lectura (no hay funciones obligatorias de escritura). |
 | D3 | Hay una API mock interna en `/api/customers`, que implementa el contrato compartido (§5) para los endpoints de lectura. |
 | D4 | `PUBLIC_API_BASE_URL` selecciona la fuente de datos: `/api` (mock, por defecto) o `http://localhost:8000` (backend real). |
@@ -56,6 +56,7 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
 | D9 | La UI está en español; el título "Customer Dashboard" se conserva. |
 | D10 | Las fechas se muestran con `Intl.DateTimeFormat('es-MX')` en la zona horaria del navegador. |
 | D11 | Por debajo de 768 px se muestran cards; desde 768 px (tablet y desktop), una tabla. |
+| D12 | Las variables de entorno se declaran en `src/env.ts` con `defineEnvVars()` y se leen en tiempo de ejecución: `PUBLIC_API_BASE_URL` es pública (`$app/env/public`) y `MOCK_SCENARIO`, privada (`$app/env/private`). Se validan con funciones simples, sin dependencias adicionales. |
 
 ## 4. Comportamiento de la UI
 

@@ -14,7 +14,7 @@
 
 | Estado | ID | Prio | Tarea | Depende de | AC |
 |---|---|---|---|---|---|
-| [ ] | FE-01 | P0 | Scaffold, configuración y layout base | — | 09 |
+| [x] | FE-01 | P0 | Scaffold, configuración y layout base | — | 09 |
 | [ ] | FE-02 | P0 | Tipos, lógica de dominio y formato + tests | FE-01 | 02, 03 |
 | [ ] | FE-03 | P0 | API mock `GET /api/customers` | FE-02 | 08 |
 | [ ] | FE-04 | P0 | Cliente HTTP `api.ts` + tests | FE-02 | 07 |
@@ -31,8 +31,8 @@
 
 ### FE-01 · P0 · Scaffold
 - **Entregables:**
-  - Proyecto generado con `npx sv create` (minimal, TypeScript, add-ons tailwindcss, vitest, eslint y prettier) sin sobrescribir `docs/` ni `AGENTS.md`.
-  - `tsconfig` estricto.
+  - Proyecto SvelteKit 3 generado con `npx sv create` (minimal, TypeScript, add-ons tailwindcss, vitest, eslint y prettier) fuera del repo y copiado sin sobrescribir `docs/` ni `AGENTS.md`.
+  - `tsconfig` estricto y runes forzadas en `vite.config.ts`.
   - `app.html` con `lang="es"`.
   - `app.css` con Tailwind.
   - `+layout.svelte` con header y contenedor.
@@ -46,16 +46,18 @@
 
 ### FE-02 · P0 · Dominio
 - **Entregables:** `lib/types.ts`, `lib/customers.ts`, `lib/format.ts` y sus tests (`customers.test.ts`, `format.test.ts`).
+- **Obligatorio:** eliminar `--passWithNoTests` del script `test` de `package.json` al incorporar estas primeras pruebas.
 - **AC:** FE-AC-02 y FE-AC-03 (a nivel de unidad).
 
 ### FE-03 · P0 · API mock
 - **Entregables:**
+  - `src/env.ts` con `defineEnvVars()` y `MOCK_SCENARIO` (privada; ARCHITECTURE §4).
   - `lib/server/mock-customers.ts`.
   - `routes/api/customers/+server.ts`: GET con `?status=` validado (422 con el formato del contrato si es inválido), escenarios `ok`/`empty`/`error` y latencia de unos 400 ms.
 - **AC:** FE-AC-08.
 
 ### FE-04 · P0 · Cliente HTTP
-- **Entregables:** `lib/api.ts` (`ApiError`, `listCustomers`; `getCustomer` también aquí porque es trivial y lo cubre el contrato) y `lib/api.test.ts` con fetch simulado.
+- **Entregables:** `lib/api.ts` (`ApiError`, `listCustomers`; `getCustomer` también aquí porque es trivial y lo cubre el contrato), `PUBLIC_API_BASE_URL` (pública) añadida a `src/env.ts` (se crea si FE-03 aún no lo hizo) y `lib/api.test.ts` con fetch simulado.
 - **AC:** FE-AC-07.
 
 ### FE-05 · P0 · Componentes de presentación
@@ -80,14 +82,14 @@
 - **Contenido:**
   - Descripción.
   - Stack.
-  - Requisitos (Node LTS).
-  - Instalación y ejecución (`npm install`, `npm run dev`).
+  - Requisitos (Node.js ≥ 22.17).
+  - Instalación y ejecución (`npm ci` para una instalación reproducible desde `package-lock.json`, `npm run dev`).
   - Scripts de verificación.
   - Variables de entorno.
   - Escenarios del mock (`MOCK_SCENARIO`).
   - Cómo conectar con `customer-api` (`PUBLIC_API_BASE_URL` y `CORS_ORIGINS`).
   - Estructura.
-  - Decisiones técnicas (D1–D11, resumidas).
+  - Decisiones técnicas (D1–D12, resumidas).
   - Límites conocidos.
 - **AC:** FE-AC-10.
 
@@ -95,8 +97,8 @@
 - **Entregables:**
   - `routes/api/customers/[id]/+server.ts` (mock: 404 `CUSTOMER_NOT_FOUND`, respeta `MOCK_SCENARIO`).
   - `routes/customers/[id]/+page.ts` y `+page.svelte`.
-  - `routes/+error.svelte`.
-  - Enlace "Ver detalle" en `CustomerTable` y `CustomerCardList`.
+  - `routes/+error.svelte` (antes de especificarla, revisar los cambios de manejo de errores de SvelteKit 3).
+  - Enlace "Ver detalle" en `CustomerTable` y `CustomerCardList`, con `resolve('/customers/[id]', { id })`; el enlace "Volver al dashboard", con `resolve('/')`.
   - Actualización del README.
 - **AC:** FE-AC-12.
 

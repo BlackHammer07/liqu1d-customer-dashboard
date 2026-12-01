@@ -27,7 +27,7 @@ Si algo es ambiguo o contradictorio, **detente y pregunta**. No inventes requisi
 ## Comandos
 
 ```bash
-npm install
+npm ci                 # instalación reproducible desde package-lock.json (Node.js >= 22.17)
 npm run dev            # http://localhost:5173
 npm run check          # svelte-check (tipos)
 npm run lint
@@ -37,6 +37,12 @@ npm run build && npm run preview
 
 Escenarios del mock: define `MOCK_SCENARIO=ok|empty|error` en `.env` y reinicia `npm run dev`.
 
+**Detener servidores de verificación (Windows):**
+- Obtén el PID real del proceso que escucha en el puerto (`Get-NetTCPConnection -LocalPort <puerto> -State Listen` → `OwningProcess`).
+- Antes de detenerlo, verifica su identidad (línea de comandos con `Get-CimInstance Win32_Process`).
+- Detén solo ese árbol de procesos (`taskkill /F /T /PID <pid>`) y confirma que el puerto quedó libre.
+- No uses `$pid` como variable propia: es una variable automática de PowerShell (el PID de la propia shell).
+
 ## Reglas de código
 
 - **Svelte 5 solo con runes:**
@@ -44,15 +50,20 @@ Escenarios del mock: define `MOCK_SCENARIO=ok|empty|error` en `.env` y reinicia 
   - eventos como atributos (`onclick`, `oninput`);
   - **prohibido:** `export let`, `$:`, `on:click`, `createEventDispatcher`, `<slot>` (usa snippets) y stores de `svelte/store` para estado local.
 - TypeScript estricto. **Sin `any`** (usa `unknown` y estrecha el tipo). Tipa las props de los componentes.
-- **Tailwind CSS v4:** utilidades en el markup y `@import "tailwindcss"` en `app.css`. No crees `tailwind.config.js` salvo aprobación. Mobile-first (`md:` desde 768 px).
+- **SvelteKit 3** (ARCHITECTURE §1, "Convenciones de SvelteKit 3"):
+  - imports de `src/lib` con `#lib/...` y extensión explícita `.js` (p. ej., `#lib/customers.js`); `$lib` no existe;
+  - estado de la app con `$app/state`; `$app/stores` no existe;
+  - enlaces y navegación internos con `resolve()` de `$app/paths`; los IDs de ruta llevan `/` inicial (`resolve('/customers/[id]', { id })`);
+  - la configuración de SvelteKit vive en `vite.config.ts`; no crees `svelte.config.js`.
+- **Tailwind CSS v4:** utilidades en el markup y `@import 'tailwindcss'` en `src/app.css`. No crees `tailwind.config.js` salvo aprobación. Mobile-first (`md:` desde 768 px). Escribe las clases completas y literales (no las construyas concatenando cadenas) para que Tailwind las detecte.
 - **Separación:**
   - la lógica va en `src/lib/*.ts` como funciones puras y probadas;
   - los componentes son presentacionales;
   - el estado vive en la página.
 - **Código de servidor:**
   - `lib/server/*` solo se importa desde `+server.ts` o desde loads de servidor;
-  - las variables privadas se leen con `$env/dynamic/private`;
-  - las públicas, con `$env/dynamic/public`.
+  - las variables de entorno se declaran en `src/env.ts` con `defineEnvVars()`; las privadas se importan de `$app/env/private` y las públicas, de `$app/env/public`;
+  - prohibido `$env/*` (deprecado en SvelteKit 3).
 - **Accesibilidad:**
   - HTML semántico;
   - `<label>` en cada control;
@@ -67,6 +78,7 @@ Escenarios del mock: define `MOCK_SCENARIO=ok|empty|error` en `.env` y reinicia 
 
 - Cada AC de la tarea necesita una verificación. La lógica pura (`customers.ts`, `format.ts`, `api.ts`) siempre lleva tests de Vitest.
 - En `api.test.ts`, simula `fetch` inyectándolo como parámetro. No hagas peticiones reales.
+- Vitest 5 exige al menos una aserción por test (`expect.requireAssertions`).
 - Las verificaciones manuales se reportan con los pasos seguidos y su resultado.
 
 ## Seguridad
