@@ -51,7 +51,7 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
 | D4 | `PUBLIC_API_BASE_URL` selecciona la fuente de datos: `/api` (mock, por defecto) o `http://localhost:8000` (backend real). |
 | D5 | `MOCK_SCENARIO=ok\|empty\|error` (por defecto `ok`) y una latencia fija de unos 400 ms en el mock, para poder ver los estados de la UI. |
 | D6 | Filtro y búsqueda se aplican en el cliente sobre la lista cargada: el backend no ofrece búsqueda por texto y no hay paginación. |
-| D7 | El detalle es una página independiente `/customers/[id]` que usa `GET /customers/{id}`. |
+| D7 | El detalle es una página independiente `/customers/[id]` que usa `GET /customers/{id}`. Se carga con un load universal (SSR + navegación en el cliente), así que funciona por URL directa y al recargar. Un id inexistente o con formato inválido se muestra como "Cliente no encontrado" con HTTP 404. |
 | D8 | El estado de la pantalla es local a la página (`$state`/`$derived`), sin store global. |
 | D9 | La UI está en español. La pantalla se llama **Customer Dashboard** [OF R1]: es la identidad del encabezado y forma parte del `<title>`. El título visible de la página (`h1`) es "Clientes". |
 | D10 | Las fechas se muestran con `Intl.DateTimeFormat('es-MX')` en la zona horaria del navegador. |
@@ -80,7 +80,10 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
 | Error | `No se pudieron cargar los clientes.` + mensaje de `ApiError` (en español) + botón `Reintentar`. Mensaje de respaldo para excepciones inesperadas: `Ocurrió un error inesperado. Inténtalo de nuevo.` |
 | Vacío (sin datos) | `Aún no hay clientes registrados.` |
 | Sin resultados (por filtros) | `Ningún cliente coincide con los filtros.` + botón `Limpiar filtros` |
-| Detalle (P1) | Botón `Ver detalle`; enlace `Volver al dashboard`; 404: `Cliente no encontrado` |
+| Enlace al detalle (P1, tabla y cards) | `Ver detalle`, con `aria-label` `Ver detalle de {nombre}`; columna `Acciones` en la tabla |
+| Detalle (P1) | `<title>` `{nombre} · Customer Dashboard`; `h1` con el nombre; enlace `Volver al dashboard`; campos `Email`, `Fecha de registro` e `ID de cliente`, más el badge de estado |
+| Error de la página (P1) | 404 en el detalle: `Cliente no encontrado` / `No existe un cliente con este identificador.` · 404 en otra ruta: `Página no encontrada` / `La página que buscas no existe.` · Error al cargar el detalle: `No se pudo cargar el cliente.` + mensaje de `ApiError` · Otro error: `Ocurrió un error inesperado.` / `Inténtalo de nuevo más tarde.` · Siempre con el enlace `Volver al dashboard` |
+| Navegación en curso (P1) | `Cargando…` (solo lectores de pantalla) + barra de progreso decorativa |
 
 ### Reglas
 
@@ -91,7 +94,8 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
 | UI-3 | **Orden:** se respeta el de la API (`created_at` desc). |
 | UI-4 | **Estados excluyentes:** `loading` → skeleton; `error` → ErrorState; `ready` sin datos → EmptyState "sin datos"; `ready` con datos pero sin coincidencias → EmptyState "sin resultados"; `ready` con coincidencias → lista. |
 | UI-5 | **Reintentar** vuelve al estado `loading` y repite la petición. **Limpiar filtros** restablece `Todos` y la búsqueda vacía. |
-| UI-6 | **Formato de fecha:** en la lista, solo la fecha (`dateStyle: 'medium'`); en el detalle (P1), fecha y hora (`dateStyle: 'medium', timeStyle: 'short'`). |
+| UI-6 | **Formato de fecha:** en la lista, solo la fecha (`dateStyle: 'medium'`); en el detalle (P1), fecha y hora (`dateStyle: 'medium', timeStyle: 'short'`). En el detalle, la fecha se formatea solo en el navegador, en su zona horaria: el SSR deja el `<time datetime>` sin texto para evitar desajustes de hidratación. |
+| UI-7 | **Detalle (P1):** "Volver al dashboard" regresa a `/`; el dashboard vuelve a cargar la lista y restablece los filtros (estado local, D8). |
 
 ### Accesibilidad básica (P0)
 
@@ -101,7 +105,7 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
 | A11Y-2 | Los controles tienen `<label>` asociado (puede ser visualmente oculto con `sr-only`). |
 | A11Y-3 | El estado no se comunica solo con color: el badge siempre muestra texto. |
 | A11Y-4 | El foco es visible en todos los elementos interactivos y todo es operable con teclado. |
-| A11Y-5 | El contenedor de resultados tiene `aria-busy="true"` durante la carga. Una región `aria-live="polite"` persistente, **fuera** de ese contenedor, anuncia la carga, la ausencia de clientes y el contador "Mostrando X de Y clientes" (ARCHITECTURE §6). Tras "Reintentar" o "Limpiar filtros", el foco pasa al `h2` del directorio, con un indicador visible. |
+| A11Y-5 | El contenedor de resultados tiene `aria-busy="true"` durante la carga. Una región `aria-live="polite"` persistente, **fuera** de ese contenedor, anuncia la carga, la ausencia de clientes y el contador "Mostrando X de Y clientes" (ARCHITECTURE §6). Tras "Reintentar" o "Limpiar filtros", el foco pasa al `h2` del directorio, con un indicador visible. La región que anuncia la navegación entre páginas (P1, en el layout) usa `role="status"`, que ya es una región polite implícita, sin atributo `aria-live` explícito. Va después de `<main>` para que la región del contador siga siendo la primera región `aria-live="polite"` del documento. |
 | A11Y-6 | El texto tiene un contraste mínimo de 4.5:1, incluidos los badges. El texto secundario usa `#64748B` sobre superficies blancas y `#475569` sobre el fondo `#F5F7FA` (ARCHITECTURE §9). |
 | A11Y-8 | Los bordes de los controles de formulario (búsqueda y selector) tienen un contraste ≥ 3:1 con su entorno (`#8A94A6`). Los iconos y avatares son decorativos (`aria-hidden="true"`). |
 | A11Y-7 | El documento declara `lang="es"`, cada página tiene un `<title>` significativo y hay un único `<h1>` por página. |
@@ -185,8 +189,9 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
   - `GET /customers/{customer_id}` (P1, detalle).
 - **Endpoints que replica el mock** (`/api`):
   - `GET /api/customers` con `?status=`: valida el status y devuelve 422 si es inválido;
-  - `GET /api/customers/{customer_id}` (P1): 404 con `CUSTOMER_NOT_FOUND`.
-- **Formato del mock:** el mismo JSON y los mismos códigos de error que el contrato. Con `MOCK_SCENARIO=error`, responde 500 `INTERNAL_ERROR`; con `empty`, `[]`.
+  - `GET /api/customers/{customer_id}` (P1): 404 con `CUSTOMER_NOT_FOUND`; 422 si el id no es un UUID en formato canónico (8-4-4-4-12 hexadecimal, sin distinguir mayúsculas), con la estructura de FastAPI (`type: "uuid_parsing"`, `loc: ["path","customer_id"]`, `input`) y un `msg` genérico.
+- **Formato del mock:** el mismo JSON y los mismos códigos de error que el contrato. Con `MOCK_SCENARIO=error`, responde 500 `INTERNAL_ERROR`; con `empty`, `[]` en la lista y 404 en el detalle. La validación de formato tiene prioridad sobre el escenario.
+- **Alcance de la réplica del UUID:** el mock reproduce el contrato para los UUID que usa la aplicación (formato canónico). No pretende equivaler a todas las representaciones que admite Pydantic (por ejemplo, sin guiones o con el prefijo `urn:uuid:`), que el mock rechaza con 422.
 
 ## 6. Criterios de aceptación
 
@@ -203,7 +208,7 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
 | FE-AC-09 | `npm run check`, `npm run lint`, `npm run test` y `npm run build` en verde; sin `any` ni sintaxis de Svelte 4 | Comando + revisión | P0 |
 | FE-AC-10 | El README cubre instalación, ejecución, variables, escenarios del mock, integración con el backend y decisiones técnicas | Revisión | P0 |
 | FE-AC-11 | Se cumplen A11Y-1…8 | Revisión + navegación con teclado | P0 |
-| FE-AC-12 | "Ver detalle" (tabla y cards) navega a `/customers/{id}` y muestra todos los campos; un id inexistente muestra un 404 con un enlace para volver | Manual | P1 |
+| FE-AC-12 | "Ver detalle" (tabla y cards) navega a `/customers/{id}` y muestra todos los campos, también por URL directa y al recargar, con el mock y con el backend real; un id inexistente o inválido muestra "Cliente no encontrado" (HTTP 404) con un enlace para volver; un fallo de la API muestra el error (HTTP 500) | Unit test (`getCustomer`, mock) + `curl` del SSR + regresión FE-07/INT-01 + manual | P1 |
 | FE-AC-13 | Con `PUBLIC_API_BASE_URL=http://localhost:8000` y el backend en marcha, el dashboard muestra los datos reales sin errores de CORS | Manual (INT-01) | P1 |
 | FE-AC-14 | Pulido: Lighthouse Accessibility ≥ 90 y revisión visual en un navegador adicional | Manual | P1 |
 | FE-AC-15 | Test de componente de `StatusBadge` | Test | P2 |

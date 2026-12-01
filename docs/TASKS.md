@@ -122,12 +122,14 @@
 
 ### FE-09 · P1 · Detalle
 - **Entregables:**
-  - `getCustomer(baseUrl, id, fetchFn)` en `lib/api.ts` (reutiliza `isCustomer` y el manejo de errores) + tests.
-  - `routes/api/customers/[id]/+server.ts` (mock: 404 `CUSTOMER_NOT_FOUND`, respeta `MOCK_SCENARIO`).
-  - `routes/customers/[id]/+page.ts` y `+page.svelte`.
-  - `routes/+error.svelte` (antes de especificarla, revisar los cambios de manejo de errores de SvelteKit 3).
-  - Enlace "Ver detalle" en `CustomerTable` y `CustomerCardList`, con `resolve('/customers/[id]', { id })`; el enlace "Volver al dashboard", con `resolve('/')`.
-  - Actualización del README.
+  - `getCustomer(baseUrl, id, fetchFn)` en `lib/api.ts` con el helper privado `requestJson` (devuelve `{ status, data }`; reutiliza `isCustomer` y el manejo de errores) + tests.
+  - `getMockCustomerResponse()` en `lib/server/mock-customers.ts` + tests, y `routes/api/customers/[id]/+server.ts` (mock: 404 `CUSTOMER_NOT_FOUND`, 422 si el UUID no es canónico, respeta `MOCK_SCENARIO`).
+  - `routes/customers/[id]/+page.ts` (load universal) y `+page.svelte` (fecha formateada solo en el navegador).
+  - `routes/+error.svelte` (SvelteKit 3: `ErrorProps` + `page.route.id`).
+  - Indicador de navegación en `routes/+layout.svelte` (barra decorativa + `role="status"` después de `<main>`).
+  - Enlace "Ver detalle" en `CustomerTable` (columna "Acciones", anchos de ARCHITECTURE §5) y `CustomerCardList`, con `resolve('/customers/[id]', { id })`; el enlace "Volver al dashboard", con `resolve('/')`. Tests SSR.
+  - Actualización del README del dashboard y de la línea de integración del README de `customer-api`.
+- **Verificación:** estándar + `curl` del mock y del SSR (200/404/500, mock y backend real) + regresión con los verificadores de FE-07 e INT-01 sin modificarlos + revisión manual breve en el navegador (ARCHITECTURE §7).
 - **AC:** FE-AC-12.
 
 ### FE-10 · P1 · Pulido de accesibilidad y responsive
