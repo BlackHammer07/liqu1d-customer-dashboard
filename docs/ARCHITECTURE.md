@@ -56,7 +56,8 @@ customer-dashboard/
 │   │   │   ├── ErrorState.svelte
 │   │   │   └── EmptyState.svelte
 │   │   └── server/
-│   │       └── mock-customers.ts    # semilla + delay() (server-only)
+│   │       ├── mock-customers.ts    # semilla + getMockCustomersResponse() pura + delay() (server-only)
+│   │       └── mock-customers.test.ts
 │   └── routes/
 │       ├── +layout.svelte           # header, contenedor, import de app.css
 │       ├── +page.svelte             # Customer Dashboard
@@ -86,7 +87,7 @@ customers ($state) ─▶ visibleCustomers = $derived(filterCustomers(customers,
 
 - **Variables de entorno** (declaradas en `src/env.ts`, leídas en tiempo de ejecución):
   - `PUBLIC_API_BASE_URL` se importa de `$app/env/public` en `lib/api.ts`;
-  - `MOCK_SCENARIO` se importa de `$app/env/private`, solo en `lib/server` y `+server.ts`.
+  - `MOCK_SCENARIO` se importa de `$app/env/private` solo en `routes/api/customers/+server.ts`, que lo pasa como argumento a la lógica pura del mock.
 - **Carga del dashboard en el cliente** (`onMount`): el SSR renderiza el estado `loading` (skeleton) y el navegador hace la petición. Así el estado de carga es visible y el botón "Reintentar" reutiliza la misma función.
 - **Detalle (P1):** universal load en `customers/[id]/+page.ts` con el `fetch` de SvelteKit. Un `ApiError` 404 se convierte en `error(404, 'Cliente no encontrado')`, que renderiza `+error.svelte`; cualquier otro error, en `error(500, ...)`. Los cambios de SvelteKit 3 en el manejo de errores (`error()` con mensaje string, `App.Error` con `status`, `page` de `$app/state`) se revisan al especificar FE-09.
 
@@ -140,9 +141,20 @@ export type StatusFilter = CustomerStatus | 'ALL';
   - con nombres con acentos;
   - con emails `@example.com`, incluido uno largo para probar el layout;
   - con `created_at` ISO UTC escalonados.
-- `delay(ms = 400)`.
-- El escenario se lee de `MOCK_SCENARIO` (`$app/env/private`), ya validado por `src/env.ts`.
+- `getMockCustomersResponse(scenario, statusParams, customers = MOCK_CUSTOMERS)` → `{ status, body }`, función **pura** (no lee variables de entorno ni hace I/O):
+  1. **Primero valida los parámetros.** Si `statusParams` no está vacío, cuenta el **último** valor (como FastAPI). Un valor que no esté en `CUSTOMER_STATUSES`, incluido `''`, produce un 422 con el body exacto de FastAPI (`type: "enum"`, `loc: ["query","status"]`, `msg`, `input`, `ctx.expected`), sea cual sea el escenario.
+  2. **Después aplica el escenario:** `error` → 500 `{"detail":"Internal server error","code":"INTERNAL_ERROR"}`; `empty` → 200 `[]`; `ok` → 200 con los clientes filtrados por estado y ordenados por `created_at` desc y, a igualdad, por `id` asc.
+  3. Devuelve copias: el llamador no puede mutar la semilla.
+- `delay(ms = 400)`: la latencia se aplica a **todas** las respuestas del mock.
 - Es server-only por estar en `lib/server/`.
+
+### `routes/api/customers/+server.ts`
+- Handler `GET` mínimo:
+  1. importa `MOCK_SCENARIO` de `$app/env/private`;
+  2. hace `await delay()`;
+  3. llama a `getMockCustomersResponse(MOCK_SCENARIO, url.searchParams.getAll('status'))`;
+  4. responde con `json(body, { status })`.
+- No contiene lógica propia.
 
 ## 5. Componentes
 
@@ -180,6 +192,7 @@ La plantilla aplica UI-4 con `{#if}` / `{:else if}`. No se usan stores (`writabl
 - **Vitest (P0):** cada test con al menos una aserción (`requireAssertions`).
   - `customers.test.ts`: filtro por cada estado, `ALL`, búsqueda por nombre y por email, mayúsculas, `trim`, combinación AND, consulta vacía, no mutación de la entrada.
   - `format.test.ts`: fecha válida e inválida. Es determinista: fija `process.env.TZ` durante el test y lo restaura al terminar, y compara con expresiones regulares tolerantes a variaciones de ICU (p. ej., `nov` / `nov.`).
+  - `server/mock-customers.test.ts`: forma de cada cliente según el contrato, orden y desempate (con una lista inyectada), filtro, `status` repetido, 422 exacto (vacío, minúsculas, inválido), precedencia de la validación sobre el escenario, `empty`, `error` e inmutabilidad de la semilla.
   - `api.test.ts` (con fetch simulado): 200, 404 con `detail` string, 422 con `detail` array (mensaje genérico) y error de red.
 - **Manual (P0):** FE-AC-01, 04, 05, 06, 08 y 11, siguiendo los pasos del README.
 - **P2:** test de componente de `StatusBadge` con `@testing-library/svelte`.

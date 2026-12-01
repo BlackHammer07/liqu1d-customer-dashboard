@@ -52,9 +52,10 @@
 ### FE-03 · P0 · API mock
 - **Entregables:**
   - `src/env.ts` con `defineEnvVars()` y `MOCK_SCENARIO` (privada; ARCHITECTURE §4).
-  - `lib/server/mock-customers.ts`.
-  - `routes/api/customers/+server.ts`: GET con `?status=` validado (422 con el formato del contrato si es inválido), escenarios `ok`/`empty`/`error` y latencia de unos 400 ms.
-- **AC:** FE-AC-08.
+  - `lib/server/mock-customers.ts`: semilla, `delay()` y la función pura `getMockCustomersResponse()`, que valida `?status=` (último valor; 422 idéntico al de FastAPI, también para `''`) antes de aplicar el escenario `ok`/`empty`/`error`.
+  - `lib/server/mock-customers.test.ts` (Vitest).
+  - `routes/api/customers/+server.ts`: handler mínimo (lee `MOCK_SCENARIO`, aplica unos 400 ms de latencia en todas las respuestas y responde con el resultado de la función pura).
+- **AC:** FE-AC-08 (lógica automatizada con Vitest y comportamiento HTTP verificado manualmente).
 
 ### FE-04 · P0 · Cliente HTTP
 - **Entregables:** `lib/api.ts` (`ApiError`, `listCustomers`; `getCustomer` también aquí porque es trivial y lo cubre el contrato), `PUBLIC_API_BASE_URL` (pública) añadida a `src/env.ts` (se crea si FE-03 aún no lo hizo) y `lib/api.test.ts` con fetch simulado.
