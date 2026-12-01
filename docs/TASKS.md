@@ -17,7 +17,7 @@
 | [x] | FE-01 | P0 | Scaffold, configuración y layout base | — | 09 |
 | [x] | FE-02 | P0 | Tipos, lógica de dominio y formato + tests | FE-01 | 02, 03 |
 | [x] | FE-03 | P0 | API mock `GET /api/customers` | FE-02 | 08 |
-| [ ] | FE-04 | P0 | Cliente HTTP `api.ts` + tests | FE-02 | 07 |
+| [x] | FE-04 | P0 | Cliente HTTP `api.ts` + tests | FE-02 | 07 |
 | [ ] | FE-05 | P0 | Componentes de presentación (responsive y accesibles) | FE-02 | 04, 06, 11 |
 | [ ] | FE-06 | P0 | Componentes de estado | FE-01 | 05, 11 |
 | [ ] | FE-07 | P0 | Página Customer Dashboard + verificación responsive y a11y | FE-03, FE-04, FE-05, FE-06 | 01–06, 11 |
