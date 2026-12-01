@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	MOCK_CUSTOMERS,
+	getMockCustomerResponse,
 	getMockCustomersResponse,
+	type MockCustomerResponse,
 	type MockResponse,
 	type MockScenario
 } from '#lib/server/mock-customers.js';
@@ -274,5 +276,91 @@ describe('getMockCustomersResponse — immutability', () => {
 		for (const scenario of scenarios) {
 			expect(getMockCustomersResponse(scenario, []).status).toBeGreaterThanOrEqual(200);
 		}
+	});
+});
+
+const EXISTING_ID = '9c1d2e31-4a5b-4c6d-8e7f-0a1b2c3d4e01';
+const MISSING_ID = '00000000-0000-4000-8000-000000000000';
+
+const NOT_FOUND_BODY = { detail: 'Customer not found', code: 'CUSTOMER_NOT_FOUND' };
+
+function uuidErrorBody(input: string): unknown {
+	return {
+		detail: [
+			{
+				type: 'uuid_parsing',
+				loc: ['path', 'customer_id'],
+				msg: 'Input should be a valid UUID',
+				input
+			}
+		]
+	};
+}
+
+function bodyOf(response: MockCustomerResponse): unknown {
+	return response.body;
+}
+
+describe('getMockCustomerResponse', () => {
+	it('returns the requested customer with a 200 status', () => {
+		const response = getMockCustomerResponse('ok', EXISTING_ID);
+
+		expect(response.status).toBe(200);
+		expect(bodyOf(response)).toEqual(MOCK_CUSTOMERS[0]);
+	});
+
+	it('returns a copy that cannot mutate the seed', () => {
+		const response = getMockCustomerResponse('ok', EXISTING_ID);
+
+		if (!('name' in response.body)) {
+			throw new Error('Expected a customer body');
+		}
+
+		response.body.name = 'Mutated';
+
+		expect(MOCK_CUSTOMERS[0].name).toBe('Juan Pérez');
+	});
+
+	it('finds the customer with an uppercase id', () => {
+		const response = getMockCustomerResponse('ok', EXISTING_ID.toUpperCase());
+
+		expect(response.status).toBe(200);
+		expect(bodyOf(response)).toMatchObject({ id: EXISTING_ID });
+	});
+
+	it('returns 404 with the contract body for a missing UUID', () => {
+		const response = getMockCustomerResponse('ok', MISSING_ID);
+
+		expect(response.status).toBe(404);
+		expect(bodyOf(response)).toEqual(NOT_FOUND_BODY);
+	});
+
+	it.each([
+		['', 'empty id'],
+		['abc', 'non UUID']
+	])('returns the exact 422 body for %s in every scenario', (id) => {
+		for (const scenario of ['ok', 'error', 'empty'] as const) {
+			const response = getMockCustomerResponse(scenario, id);
+
+			expect(response.status).toBe(422);
+			expect(bodyOf(response)).toEqual(uuidErrorBody(id));
+		}
+	});
+
+	it('returns 500 for the error scenario', () => {
+		const response = getMockCustomerResponse('error', EXISTING_ID);
+
+		expect(response.status).toBe(500);
+		expect(bodyOf(response)).toEqual({
+			detail: 'Internal server error',
+			code: 'INTERNAL_ERROR'
+		});
+	});
+
+	it('returns 404 for the empty scenario', () => {
+		const response = getMockCustomerResponse('empty', EXISTING_ID);
+
+		expect(response.status).toBe(404);
+		expect(bodyOf(response)).toEqual(NOT_FOUND_BODY);
 	});
 });

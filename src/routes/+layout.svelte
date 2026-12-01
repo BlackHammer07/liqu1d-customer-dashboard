@@ -1,15 +1,25 @@
 <script lang="ts">
 	import '../app.css';
+	import { navigating } from '$app/state';
 	import { resolve } from '$app/paths';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	const isNavigating = $derived(navigating.to !== null);
 </script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
+
+{#if isNavigating}
+	<div
+		aria-hidden="true"
+		class="fixed inset-x-0 top-0 z-50 h-0.5 animate-pulse bg-accent motion-reduce:animate-none"
+	></div>
+{/if}
 
 <header class="border-b border-line bg-surface">
 	<div class="mx-auto flex h-16 w-full max-w-7xl items-center px-4 md:px-6 lg:px-8">
@@ -44,3 +54,5 @@
 <main class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 md:py-8 lg:px-8">
 	{@render children()}
 </main>
+
+<div role="status" class="sr-only">{isNavigating ? 'Cargando…' : ''}</div>

@@ -145,8 +145,9 @@ describe('CustomerTable', () => {
 
 		expect(body).toContain('<table');
 		expect(body).toContain('Directorio de clientes');
-		expect((body.match(/scope="col"/g) ?? []).length).toBe(3);
+		expect((body.match(/scope="col"/g) ?? []).length).toBe(4);
 		expect((body.match(/scope="row"/g) ?? []).length).toBe(2);
+		expect(body).toContain('Acciones');
 
 		expect(body).toContain('JP');
 		expect(body).toContain('AG');
@@ -158,8 +159,11 @@ describe('CustomerTable', () => {
 		for (const customer of customers) {
 			expect(body).toContain(`datetime="${customer.created_at}"`);
 			expect(body).toContain(formatDate(customer.created_at));
+			expect(body).toMatch(new RegExp(`href="(\\.)?/customers/${customer.id}"`));
+			expect(body).toContain(`aria-label="Ver detalle de ${customer.name}"`);
 		}
 
+		expect((body.match(/>\s*Ver detalle\s*</g) ?? []).length).toBe(2);
 		expect(body).toContain('aria-hidden="true"');
 	});
 });
@@ -182,7 +186,11 @@ describe('CustomerCardList', () => {
 		for (const customer of customers) {
 			expect(body).toContain(`datetime="${customer.created_at}"`);
 			expect(body).toContain(formatDate(customer.created_at));
+			expect(body).toMatch(new RegExp(`href="(\\.)?/customers/${customer.id}"`));
+			expect(body).toContain(`aria-label="Ver detalle de ${customer.name}"`);
 		}
+
+		expect((body.match(/>\s*Ver detalle\s*</g) ?? []).length).toBe(2);
 	});
 });
 

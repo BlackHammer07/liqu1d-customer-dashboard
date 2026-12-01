@@ -188,3 +188,70 @@ export function getMockCustomersResponse(
 
 	return { status: 200, body: sorted.map((customer) => ({ ...customer })) };
 }
+
+export interface UuidValidationIssue {
+	type: 'uuid_parsing';
+	loc: ['path', 'customer_id'];
+	msg: string;
+	input: string;
+}
+
+export interface UuidValidationErrorBody {
+	detail: UuidValidationIssue[];
+}
+
+export interface MockCustomerResponse {
+	status: 200 | 404 | 422 | 500;
+	body: Customer | ApiErrorBody | UuidValidationErrorBody;
+}
+
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function notFoundBody(): ApiErrorBody {
+	return { detail: 'Customer not found', code: 'CUSTOMER_NOT_FOUND' };
+}
+
+/**
+ * Pure mock handler for `GET /api/customers/{id}`.
+ * Validates the UUID first, then applies the scenario. Returns copies.
+ */
+export function getMockCustomerResponse(
+	scenario: MockScenario,
+	id: string,
+	customers: readonly Customer[] = MOCK_CUSTOMERS
+): MockCustomerResponse {
+	if (!UUID_PATTERN.test(id)) {
+		return {
+			status: 422,
+			body: {
+				detail: [
+					{
+						type: 'uuid_parsing',
+						loc: ['path', 'customer_id'],
+						msg: 'Input should be a valid UUID',
+						input: id
+					}
+				]
+			}
+		};
+	}
+
+	if (scenario === 'error') {
+		return {
+			status: 500,
+			body: { detail: 'Internal server error', code: 'INTERNAL_ERROR' }
+		};
+	}
+
+	if (scenario === 'empty') {
+		return { status: 404, body: notFoundBody() };
+	}
+
+	const customer = customers.find((candidate) => candidate.id === id.toLowerCase());
+
+	if (!customer) {
+		return { status: 404, body: notFoundBody() };
+	}
+
+	return { status: 200, body: { ...customer } };
+}

@@ -5,6 +5,7 @@ Aplicación web de solo lectura para visualizar clientes registrados en una plat
 Funcionalidades implementadas:
 
 - Listado de clientes con tabla en escritorio y tablet, y tarjetas en móvil.
+- Página de detalle del cliente (`/customers/[id]`) con "Volver al dashboard", accesible desde la tabla y las tarjetas, también por URL directa y al recargar.
 - Resumen informativo por estado (total, activos, pendientes y bloqueados).
 - Búsqueda por nombre o email.
 - Filtro por estado, combinable con la búsqueda.
@@ -105,6 +106,8 @@ Después de cambiar cualquiera de las variables, reinicia `npm run dev`.
 
 El endpoint interno `/api/customers` sirve 12 clientes ficticios con una latencia de unos 400 ms y el mismo contrato que el backend, incluido el `422` cuando `?status=` no es válido.
 
+El mock también expone `GET /api/customers/{customer_id}`: devuelve el cliente como `200`, `404` con `CUSTOMER_NOT_FOUND` si no existe y `422` (`uuid_parsing`) si el identificador no es un UUID canónico. Reproduce el contrato para los UUID canónicos que usa la aplicación y no pretende equivaler a todas las representaciones que admite Pydantic.
+
 PowerShell:
 
 ```powershell
@@ -151,7 +154,7 @@ Consideraciones:
 
 - Si cambias el puerto del frontend, añade ese origen a `CORS_ORIGINS` del backend.
 - Si cambias el puerto del backend, ajusta `PUBLIC_API_BASE_URL` en consecuencia.
-- El frontend solo consume `GET /customers` del contrato; no crea, edita ni cambia estados.
+- El frontend consume `GET /customers` y `GET /customers/{customer_id}` del contrato; no crea, edita ni cambia estados.
 
 La integración se verificó de extremo a extremo con `customer-api`: los datos reales aparecen en el dashboard, las altas y los cambios de estado hechos por la API se reflejan al recargar, y si el backend se detiene se muestra el error y la vista se recupera con "Reintentar". También se probó en un puerto alternativo (8010) ajustando `PUBLIC_API_BASE_URL`; `CORS_ORIGINS` del backend debe incluir el origen del frontend.
 
@@ -183,7 +186,7 @@ src/
 ├── app.html                # <html lang="es">
 ├── env.ts                  # variables declaradas con defineEnvVars()
 ├── lib/
-│   ├── api.ts              # cliente HTTP (ApiError, listCustomers)
+│   ├── api.ts              # cliente HTTP (ApiError, listCustomers, getCustomer)
 │   ├── customers.ts        # filtrado y resumen (funciones puras)
 │   ├── format.ts           # fechas e iniciales
 │   ├── types.ts            # tipos del dominio
@@ -192,10 +195,12 @@ src/
 └── routes/
     ├── +layout.svelte      # encabezado, contenedor y app.css
     ├── +page.svelte        # Customer Dashboard
-    └── api/customers/      # mock GET /api/customers
+    ├── +error.svelte       # página de error única
+    ├── customers/[id]/     # detalle del cliente (carga universal)
+    └── api/customers/      # mock GET /api/customers y /api/customers/[id]
 ```
 
-Flujo de datos: la página llama a `listCustomers(PUBLIC_API_BASE_URL, fetch)`; el cliente HTTP hace `GET {PUBLIC_API_BASE_URL}/customers`, que responde con el mock interno o con el backend real. El estado de la pantalla es local a la página con runes (`$state`, `$derived`), sin stores globales.
+Flujo de datos: el dashboard llama a `listCustomers(PUBLIC_API_BASE_URL, fetch)` y el detalle a `getCustomer(PUBLIC_API_BASE_URL, id, fetch)`; el cliente HTTP hace `GET {PUBLIC_API_BASE_URL}/customers` o `/customers/{id}`, que responde con el mock interno o con el backend real. El estado de la pantalla es local a la página con runes (`$state`, `$derived`), sin stores globales.
 
 ## Decisiones técnicas
 
@@ -216,5 +221,5 @@ Flujo de datos: la página llama a `listCustomers(PUBLIC_API_BASE_URL, fetch)`; 
 - Sin paginación: todo el filtrado y la búsqueda ocurren en el cliente.
 - Solo lectura: no se crean ni modifican clientes desde la interfaz.
 - Los datos del mock viven en memoria y se reinician al reiniciar el servidor.
-- No se implementó el extra opcional "Ver detalle".
+- Al volver al dashboard desde el detalle, los filtros se restablecen.
 - En Windows, Vitest puede no encontrar las pruebas si se ejecuta desde una ruta con la unidad en minúscula (ver "Pruebas y calidad").

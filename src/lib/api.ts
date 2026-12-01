@@ -58,17 +58,17 @@ export function isCustomer(value: unknown): value is Customer {
 }
 
 /**
- * Fetches the customer list from `${baseUrl}/customers`.
- * Base URL and fetch are injected, so this module never imports SvelteKit.
+ * Performs a GET request and normalizes network, HTTP and JSON errors.
+ * Returns the real HTTP status so callers can report `invalid_response` accurately.
  */
-export async function listCustomers(
-	baseUrl: string,
-	fetchFn: typeof fetch = fetch
-): Promise<Customer[]> {
+async function requestJson(
+	url: string,
+	fetchFn: typeof fetch
+): Promise<{ status: number; data: unknown }> {
 	let response: Response;
 
 	try {
-		response = await fetchFn(`${baseUrl}/customers`, {
+		response = await fetchFn(url, {
 			headers: { Accept: 'application/json' }
 		});
 	} catch {
@@ -88,8 +88,41 @@ export async function listCustomers(
 		throw new ApiError('invalid_response', response.status, MSG_INVALID_RESPONSE);
 	}
 
+	return { status: response.status, data };
+}
+
+/**
+ * Fetches the customer list from `${baseUrl}/customers`.
+ * Base URL and fetch are injected, so this module never imports SvelteKit.
+ */
+export async function listCustomers(
+	baseUrl: string,
+	fetchFn: typeof fetch = fetch
+): Promise<Customer[]> {
+	const { status, data } = await requestJson(`${baseUrl}/customers`, fetchFn);
+
 	if (!Array.isArray(data) || !data.every(isCustomer)) {
-		throw new ApiError('invalid_response', response.status, MSG_INVALID_RESPONSE);
+		throw new ApiError('invalid_response', status, MSG_INVALID_RESPONSE);
+	}
+
+	return data;
+}
+
+/**
+ * Fetches a single customer from `${baseUrl}/customers/{id}`.
+ */
+export async function getCustomer(
+	baseUrl: string,
+	id: string,
+	fetchFn: typeof fetch = fetch
+): Promise<Customer> {
+	const { status, data } = await requestJson(
+		`${baseUrl}/customers/${encodeURIComponent(id)}`,
+		fetchFn
+	);
+
+	if (!isCustomer(data)) {
+		throw new ApiError('invalid_response', status, MSG_INVALID_RESPONSE);
 	}
 
 	return data;

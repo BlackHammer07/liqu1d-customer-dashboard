@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { formatDate, getInitials } from '#lib/format.js';
 	import StatusBadge from './StatusBadge.svelte';
 	import type { Customer } from '#lib/types.js';
@@ -30,6 +31,13 @@
 					<time datetime={customer.created_at}>{formatDate(customer.created_at)}</time>
 				</dd>
 			</dl>
+			<a
+				href={resolve('/customers/[id]', { id: customer.id })}
+				aria-label="Ver detalle de {customer.name}"
+				class="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-control bg-surface px-3 py-2 text-sm font-medium whitespace-nowrap text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+			>
+				Ver detalle
+			</a>
 		</li>
 	{/each}
 </ul>

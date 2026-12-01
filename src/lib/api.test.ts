@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, isCustomer, listCustomers } from '#lib/api.js';
+import { ApiError, getCustomer, isCustomer, listCustomers } from '#lib/api.js';
 import type { Customer } from '#lib/types.js';
 
 const BASE_URL = 'http://api.test';
@@ -249,5 +249,117 @@ describe('isCustomer', () => {
 
 	it.each(INVALID_CUSTOMERS)('rejects a value with %s', (_label, value) => {
 		expect(isCustomer(value)).toBe(false);
+	});
+});
+
+describe('getCustomer', () => {
+	it('calls {baseUrl}/customers/{id} with an Accept: application/json header', async () => {
+		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(JUAN));
+
+		await getCustomer(BASE_URL, JUAN.id, fetchFn);
+
+		expect(fetchFn).toHaveBeenCalledTimes(1);
+		const [input, init] = fetchFn.mock.calls[0];
+		expect(requestUrl(input)).toBe(`http://api.test/customers/${JUAN.id}`);
+		expect(init?.headers).toEqual({ Accept: 'application/json' });
+	});
+
+	it('encodes the id in the URL', async () => {
+		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(JUAN));
+
+		await getCustomer(BASE_URL, 'a/b', fetchFn);
+
+		expect(requestUrl(fetchFn.mock.calls[0][0])).toBe('http://api.test/customers/a%2Fb');
+	});
+
+	it('returns a valid customer', async () => {
+		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(JUAN));
+
+		await expect(getCustomer(BASE_URL, JUAN.id, fetchFn)).resolves.toEqual(JUAN);
+	});
+
+	it('accepts a customer with extra properties', async () => {
+		const withPhone = { ...ANA, phone: '+52 55 1234 5678' };
+		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(withPhone));
+
+		const customer = await getCustomer(BASE_URL, ANA.id, fetchFn);
+
+		expect(customer).toMatchObject(ANA);
+	});
+
+	it.each([
+		['an array', [JUAN]],
+		['an invalid shape', { ...JUAN, name: 42 }],
+		['an invalid status', { ...JUAN, status: 'active' }]
+	] as ReadonlyArray<readonly [string, unknown]>)(
+		'rejects a 200 whose body is %s',
+		async (_label, body) => {
+			const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(body));
+
+			const error = await captureError(getCustomer(BASE_URL, JUAN.id, fetchFn));
+
+			expect(error.kind).toBe('invalid_response');
+			expect(error.status).toBe(200);
+			expect(error.message).toBe('La respuesta del servidor no es válida.');
+		}
+	);
+
+	it('rejects a 200 whose body is not JSON', async () => {
+		const fetchFn = vi
+			.fn<typeof fetch>()
+			.mockResolvedValue(new Response('<html>', { status: 200 }));
+
+		const error = await captureError(getCustomer(BASE_URL, JUAN.id, fetchFn));
+
+		expect(error.kind).toBe('invalid_response');
+		expect(error.status).toBe(200);
+	});
+
+	it('keeps the real status of an invalid 2xx response', async () => {
+		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ ...JUAN, id: 7 }, 203));
+
+		const error = await captureError(getCustomer(BASE_URL, JUAN.id, fetchFn));
+
+		expect(error.kind).toBe('invalid_response');
+		expect(error.status).toBe(203);
+	});
+
+	it('maps a rejected fetch to a network ApiError with status 0', async () => {
+		const fetchFn = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('fetch failed'));
+
+		const error = await captureError(getCustomer(BASE_URL, JUAN.id, fetchFn));
+
+		expect(error.kind).toBe('network');
+		expect(error.status).toBe(0);
+		expect(error.message).toBe('No se pudo conectar con el servidor.');
+	});
+
+	const httpCases: ReadonlyArray<readonly [number, string]> = [
+		[404, 'El recurso solicitado no existe.'],
+		[422, 'La solicitud no es válida.'],
+		[500, 'El servidor no pudo procesar la solicitud.']
+	];
+
+	it.each(httpCases)('maps HTTP %i to an http ApiError', async (status, message) => {
+		const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status }));
+
+		const error = await captureError(getCustomer(BASE_URL, JUAN.id, fetchFn));
+
+		expect(error.kind).toBe('http');
+		expect(error.status).toBe(status);
+		expect(error.message).toBe(message);
+	});
+});
+
+describe('listCustomers — invalid 2xx status', () => {
+	it('keeps the real status of an invalid 203 response', async () => {
+		const fetchFn = vi
+			.fn<typeof fetch>()
+			.mockResolvedValue(jsonResponse([{ ...JUAN, email: 42 }], 203));
+
+		const error = await captureError(listCustomers(BASE_URL, fetchFn));
+
+		expect(error.kind).toBe('invalid_response');
+		expect(error.status).toBe(203);
 	});
 });

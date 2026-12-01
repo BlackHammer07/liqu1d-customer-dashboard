@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { formatDate, getInitials } from '#lib/format.js';
 	import StatusBadge from './StatusBadge.svelte';
 	import type { Customer } from '#lib/types.js';
@@ -12,7 +13,8 @@
 		<colgroup>
 			<col />
 			<col class="w-36" />
-			<col class="w-44" />
+			<col class="w-40" />
+			<col class="w-36 lg:w-40" />
 		</colgroup>
 		<thead>
 			<tr class="border-b border-line">
@@ -33,6 +35,12 @@
 					class="px-4 py-3 text-xs font-medium tracking-wide text-muted uppercase lg:px-6"
 				>
 					Fecha de registro
+				</th>
+				<th
+					scope="col"
+					class="px-4 py-3 text-right text-xs font-medium tracking-wide text-muted uppercase lg:px-6"
+				>
+					Acciones
 				</th>
 			</tr>
 		</thead>
@@ -60,6 +68,15 @@
 						<time datetime={customer.created_at} class="text-muted">
 							{formatDate(customer.created_at)}
 						</time>
+					</td>
+					<td class="px-4 py-4 text-right align-middle lg:px-6">
+						<a
+							href={resolve('/customers/[id]', { id: customer.id })}
+							aria-label="Ver detalle de {customer.name}"
+							class="inline-flex items-center justify-center rounded-lg border border-control bg-surface px-3 py-1.5 text-sm font-medium whitespace-nowrap text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+						>
+							Ver detalle
+						</a>
 					</td>
 				</tr>
 			{/each}
