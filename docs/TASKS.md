@@ -6,7 +6,7 @@
   - **P0:** obligatorio. Solo depende de otras P0; con todas las P0 completas, el repo es entregable, incluidos el responsive y la accesibilidad básicos.
   - **P1:** valorado o extra.
   - **P2:** opcional, de última prioridad.
-- **Estado:** `[ ]` pendiente · `[x]` completada. Solo se marca en el commit aprobado por el responsable técnico.
+- **Estado:** `[ ]` pendiente · `[x]` completada · `[-]` descartada para esta entrega (no implementada). Solo se marca en el commit aprobado por el responsable técnico.
 - **Commit:** `type(scope): summary [TASK-ID]`, por ejemplo `feat(dashboard): add customer filters [FE-05]`. Lo hace el ejecutor (o el responsable) **únicamente después de la aprobación explícita** del responsable.
 - **Verificación estándar** (desde FE-01): `npm run check && npm run lint && npm run test && npm run build`.
 
@@ -25,7 +25,7 @@
 | [x] | FE-09 | P1 | Detalle de cliente | FE-07 | 12 |
 | [x] | FE-10 | P1 | Pulido de accesibilidad y responsive | FE-07 | 14 |
 | [x] | INT-01 | P1 | Integración con el backend real | FE-07 + BE-06 (customer-api) | 13 |
-| [ ] | FE-11 | P2 | Test de componente de `StatusBadge` | FE-05 | 15 |
+| [-] | FE-11 | P2 | Test de componente de `StatusBadge` (descartada para esta entrega) | FE-05 | 15 |
 
 ## Detalle
 
