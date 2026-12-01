@@ -23,7 +23,7 @@
 | [x] | FE-07 | P0 | Layout + página Customer Dashboard + verificación visual, responsive y a11y | FE-03, FE-04, FE-05, FE-06 | 01–06, 11, 16 |
 | [x] | FE-08 | P0 | README | FE-07 | 10 |
 | [x] | FE-09 | P1 | Detalle de cliente | FE-07 | 12 |
-| [ ] | FE-10 | P1 | Pulido de accesibilidad y responsive | FE-07 | 14 |
+| [x] | FE-10 | P1 | Pulido de accesibilidad y responsive | FE-07 | 14 |
 | [x] | INT-01 | P1 | Integración con el backend real | FE-07 + BE-06 (customer-api) | 13 |
 | [ ] | FE-11 | P2 | Test de componente de `StatusBadge` | FE-05 | 15 |
 
@@ -148,7 +148,7 @@
   - regresión con los verificadores de FE-07 e INT-01 sin modificarlos;
   - inspección de las capturas;
   - revisión manual del usuario, incluido Lighthouse de Accesibilidad en Edge DevTools.
-- **AC:** FE-AC-14.
+- **AC:** FE-AC-14, **cumplido**: Lighthouse Accessibility 100/100 en escritorio y en móvil (CLI con Edge headless sobre el build de producción, página `/`) + revisión visual. La ejecución desde DevTools falló con `NO_FCP`, un problema del entorno; la CLI funcionó sin cambios de código.
 
 ### INT-01 · P1 · Integración real
 - **Pasos:**

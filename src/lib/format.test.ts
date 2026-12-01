@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, getInitials } from '#lib/format.js';
+import { formatDate, formatDateTime, getInitials, splitEmail } from '#lib/format.js';
 
 const ISO = '2026-12-01T03:21:02.164466Z';
 const originalTz = process.env.TZ;
@@ -65,5 +65,30 @@ describe('getInitials', () => {
 	it('returns a question mark for blank input', () => {
 		expect(getInitials('')).toBe('?');
 		expect(getInitials('   ')).toBe('?');
+	});
+});
+
+describe('splitEmail', () => {
+	it('splits a normal address at the @', () => {
+		expect(splitEmail('juan.perez@example.com')).toEqual({
+			local: 'juan.perez',
+			domain: 'example.com'
+		});
+	});
+
+	it('returns null when there is no @', () => {
+		expect(splitEmail('juan.perez')).toBeNull();
+	});
+
+	it('returns null when the @ is at the start', () => {
+		expect(splitEmail('@example.com')).toBeNull();
+	});
+
+	it('returns null when the @ is at the end', () => {
+		expect(splitEmail('juan.perez@')).toBeNull();
+	});
+
+	it('splits at the last @ when there are several', () => {
+		expect(splitEmail('a@b@example.com')).toEqual({ local: 'a@b', domain: 'example.com' });
 	});
 });

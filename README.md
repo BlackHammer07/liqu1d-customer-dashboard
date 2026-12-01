@@ -213,7 +213,7 @@ Flujo de datos: el dashboard llama a `listCustomers(PUBLIC_API_BASE_URL, fetch)`
 - **Variables de entorno con `defineEnvVars`:** `PUBLIC_API_BASE_URL` es pública y `MOCK_SCENARIO`, privada; ambas con validación simple.
 - **Dirección visual "Modern Fintech SaaS":** tokens de Tailwind v4 (canvas, surface, ink, accent…) con contrastes comprobados en el diseño (texto y badges ≥ 4.5:1; bordes de controles ≥ 3:1).
 - **Resumen informativo:** se calcula sobre el conjunto completo cargado y no cambia al filtrar ni al buscar.
-- **Accesibilidad:** región `aria-live` persistente, `aria-busy` durante la carga, foco gestionado tras reintentar o limpiar filtros, etiquetas en los controles y tabla semántica. Se revisaron los contrastes de los tokens y de los badges; no se realizó una auditoría de conformidad WCAG completa.
+- **Accesibilidad:** región `aria-live` persistente, `aria-busy` durante la carga, foco gestionado tras reintentar o limpiar filtros, etiquetas en los controles y tabla semántica. Se revisaron los contrastes de los tokens y de los badges. Lighthouse (categoría Accesibilidad, Microsoft Edge headless, build de producción, página `/`) obtuvo 100/100 en escritorio y en móvil. Son pruebas automáticas que no sustituyen una auditoría de conformidad WCAG completa, que no se realizó.
 - **Fechas en es-MX:** `Intl.DateTimeFormat('es-MX')` en la zona horaria del navegador.
 
 ## Limitaciones conocidas

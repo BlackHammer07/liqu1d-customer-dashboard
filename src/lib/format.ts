@@ -32,6 +32,20 @@ export function formatDateTime(iso: string): string {
 }
 
 /**
+ * Splits an email at its last `@` so the UI can offer a line break after it.
+ * Returns null when the address is missing, starts or ends with `@`.
+ */
+export function splitEmail(email: string): { local: string; domain: string } | null {
+	const at = email.lastIndexOf('@');
+
+	if (at <= 0 || at === email.length - 1) {
+		return null;
+	}
+
+	return { local: email.slice(0, at), domain: email.slice(at + 1) };
+}
+
+/**
  * Extracts up to two initials from a name: the first letter of the first word
  * and the first letter of the last word. Unicode-safe via Array.from.
  */

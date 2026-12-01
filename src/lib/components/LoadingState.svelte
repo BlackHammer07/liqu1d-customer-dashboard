@@ -13,11 +13,11 @@
 	>
 		{#each summaryCards as card (card)}
 			<div class="rounded-xl border border-line bg-surface p-4 shadow-xs md:p-5">
-				<div class="flex items-center gap-3">
-					<div class="size-9 shrink-0 rounded-lg bg-line"></div>
+				<div class="flex min-h-10 items-start justify-between gap-3">
 					<div class="h-4 w-24 max-w-full rounded bg-line"></div>
+					<div class="size-9 shrink-0 rounded-lg bg-line"></div>
 				</div>
-				<div class="mt-3 h-7 w-12 rounded bg-line"></div>
+				<div class="mt-2 h-9 w-16 rounded bg-line"></div>
 			</div>
 		{/each}
 	</div>
@@ -50,12 +50,18 @@
 								<div class="h-4 w-32 max-w-full rounded bg-line"></div>
 								<div class="mt-2 h-3 w-44 max-w-full rounded bg-line"></div>
 							</div>
-							<div class="h-5 w-16 shrink-0 rounded-full bg-line"></div>
 						</div>
-						<div class="mt-3 flex justify-between border-t border-line pt-3">
-							<div class="h-3 w-24 max-w-full rounded bg-line"></div>
-							<div class="h-3 w-20 max-w-full rounded bg-line"></div>
+						<div class="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3">
+							<div>
+								<div class="h-3 w-16 max-w-full rounded bg-line"></div>
+								<div class="mt-2 h-5 w-20 rounded-full bg-line"></div>
+							</div>
+							<div class="flex flex-col items-end">
+								<div class="h-3 w-24 max-w-full rounded bg-line"></div>
+								<div class="mt-2 h-4 w-20 rounded bg-line"></div>
+							</div>
 						</div>
+						<div class="mt-3 h-9 w-full rounded-lg bg-line"></div>
 					</li>
 				{/each}
 			</ul>

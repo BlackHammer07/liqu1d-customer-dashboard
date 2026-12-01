@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { formatDate, getInitials } from '#lib/format.js';
+	import EmailText from './EmailText.svelte';
 	import StatusBadge from './StatusBadge.svelte';
 	import type { Customer } from '#lib/types.js';
 
@@ -16,29 +17,29 @@
 			<col class="w-40" />
 			<col class="w-36 lg:w-40" />
 		</colgroup>
-		<thead>
+		<thead class="bg-canvas">
 			<tr class="border-b border-line">
 				<th
 					scope="col"
-					class="px-4 py-3 text-xs font-medium tracking-wide text-muted uppercase lg:px-6"
+					class="px-4 py-3 text-xs font-medium tracking-wide text-muted-strong uppercase lg:px-6"
 				>
 					Cliente
 				</th>
 				<th
 					scope="col"
-					class="px-4 py-3 text-xs font-medium tracking-wide text-muted uppercase lg:px-6"
+					class="px-4 py-3 text-xs font-medium tracking-wide text-muted-strong uppercase lg:px-6"
 				>
 					Estado
 				</th>
 				<th
 					scope="col"
-					class="px-4 py-3 text-xs font-medium tracking-wide text-muted uppercase lg:px-6"
+					class="px-4 py-3 text-xs font-medium tracking-wide text-muted-strong uppercase lg:px-6"
 				>
 					Fecha de registro
 				</th>
 				<th
 					scope="col"
-					class="px-4 py-3 text-right text-xs font-medium tracking-wide text-muted uppercase lg:px-6"
+					class="px-4 py-3 text-right text-xs font-medium tracking-wide text-muted-strong uppercase lg:px-6"
 				>
 					Acciones
 				</th>
@@ -57,7 +58,7 @@
 							</span>
 							<div class="min-w-0">
 								<p class="font-medium wrap-anywhere text-ink">{customer.name}</p>
-								<p class="wrap-anywhere text-muted">{customer.email}</p>
+								<p class="wrap-anywhere text-muted"><EmailText email={customer.email} /></p>
 							</div>
 						</div>
 					</th>

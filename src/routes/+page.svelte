@@ -74,8 +74,8 @@
 
 <div class="space-y-6 md:space-y-8">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight text-ink">Clientes</h1>
-		<p class="mt-1 text-sm text-muted-strong">
+		<h1 class="text-2xl font-semibold tracking-tight text-ink md:text-3xl">Clientes</h1>
+		<p class="mt-2 text-sm text-muted-strong md:text-base">
 			Consulta los datos y el estado de los clientes registrados.
 		</p>
 	</div>
@@ -96,11 +96,15 @@
 					id="directory-title"
 					bind:this={directoryHeading}
 					tabindex="-1"
-					class="rounded-md text-lg font-semibold text-ink focus:outline-2 focus:outline-offset-4 focus:outline-accent"
+					class="w-fit rounded-md text-lg font-semibold text-ink focus:outline-2 focus:outline-offset-4 focus:outline-accent"
 				>
 					Directorio de clientes
 				</h2>
-				<p class="mt-1 text-sm text-muted">Busca por nombre o email y filtra por estado.</p>
+				<p class="mt-1 text-sm text-muted">
+					{showDirectoryData
+						? 'Busca por nombre o email y filtra por estado.'
+						: 'Listado de clientes registrados.'}
+				</p>
 			</div>
 
 			{#if showDirectoryData}

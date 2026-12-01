@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { formatDate, getInitials } from '#lib/format.js';
+	import EmailText from './EmailText.svelte';
 	import StatusBadge from './StatusBadge.svelte';
 	import type { Customer } from '#lib/types.js';
 
@@ -19,17 +20,20 @@
 				</span>
 				<div class="min-w-0 flex-1">
 					<p class="font-medium wrap-anywhere text-ink">{customer.name}</p>
-					<p class="text-sm wrap-anywhere text-muted">{customer.email}</p>
-				</div>
-				<div class="shrink-0">
-					<StatusBadge status={customer.status} />
+					<p class="text-sm wrap-anywhere text-muted"><EmailText email={customer.email} /></p>
 				</div>
 			</div>
-			<dl class="mt-3 flex items-center justify-between border-t border-line pt-3 text-sm">
-				<dt class="text-muted">Fecha de registro</dt>
-				<dd class="text-ink">
-					<time datetime={customer.created_at}>{formatDate(customer.created_at)}</time>
-				</dd>
+			<dl class="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3 text-sm">
+				<div>
+					<dt class="text-muted">Estado</dt>
+					<dd class="mt-1"><StatusBadge status={customer.status} /></dd>
+				</div>
+				<div class="text-right">
+					<dt class="text-muted">Fecha de registro</dt>
+					<dd class="mt-1 text-ink">
+						<time datetime={customer.created_at}>{formatDate(customer.created_at)}</time>
+					</dd>
+				</div>
 			</dl>
 			<a
 				href={resolve('/customers/[id]', { id: customer.id })}

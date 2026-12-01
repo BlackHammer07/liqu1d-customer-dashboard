@@ -74,6 +74,9 @@ describe('CustomerSummary', () => {
 		expect(body).toContain('>5</dd>');
 		expect(body).toContain('>2</dd>');
 		expect(body).toContain('>1</dd>');
+
+		const ddValues = [...body.matchAll(/<dd[^>]*>(\d+)<\/dd>/g)].map((match) => match[1]);
+		expect(ddValues).toHaveLength(4);
 	});
 
 	it('renders four zero cards for an empty list', () => {
@@ -148,13 +151,15 @@ describe('CustomerTable', () => {
 		expect((body.match(/scope="col"/g) ?? []).length).toBe(4);
 		expect((body.match(/scope="row"/g) ?? []).length).toBe(2);
 		expect(body).toContain('Acciones');
+		expect(body).toContain('<thead class="bg-canvas">');
+		expect((body.match(/text-muted-strong/g) ?? []).length).toBe(4);
 
 		expect(body).toContain('JP');
 		expect(body).toContain('AG');
 		expect(body).toContain('Juan Pérez');
 		expect(body).toContain('Ana Gómez');
-		expect(body).toContain('juan.perez@example.com');
-		expect(body).toContain('ana.gomez@example.com');
+		expect(body).toContain('juan.perez@<wbr/>example.com');
+		expect(body).toContain('ana.gomez@<wbr/>example.com');
 
 		for (const customer of customers) {
 			expect(body).toContain(`datetime="${customer.created_at}"`);
@@ -178,10 +183,13 @@ describe('CustomerCardList', () => {
 
 		expect(body).toContain('Juan Pérez');
 		expect(body).toContain('Ana Gómez');
-		expect(body).toContain('juan.perez@example.com');
-		expect(body).toContain('ana.gomez@example.com');
+		expect(body).toContain('juan.perez@<wbr/>example.com');
+		expect(body).toContain('ana.gomez@<wbr/>example.com');
 
 		expect((body.match(/Fecha de registro/g) ?? []).length).toBe(2);
+		expect((body.match(/<dt class="text-muted">Estado<\/dt>/g) ?? []).length).toBe(2);
+		expect(body.indexOf('Estado</dt>')).toBeLessThan(body.indexOf('Activo'));
+		expect(body.indexOf('Activo')).toBeLessThan(body.indexOf('Ver detalle'));
 
 		for (const customer of customers) {
 			expect(body).toContain(`datetime="${customer.created_at}"`);
