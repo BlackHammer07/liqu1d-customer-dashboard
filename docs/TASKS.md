@@ -20,7 +20,7 @@
 | [x] | FE-04 | P0 | Cliente HTTP `api.ts` + tests | FE-02 | 07 |
 | [x] | FE-05 | P0 | Sistema visual (tokens) y componentes de presentación, incluido `CustomerSummary` | FE-02 | 04, 06, 11, 16 |
 | [x] | FE-06 | P0 | Componentes de estado con la misma dirección visual | FE-05 | 05, 11 |
-| [ ] | FE-07 | P0 | Layout + página Customer Dashboard + verificación visual, responsive y a11y | FE-03, FE-04, FE-05, FE-06 | 01–06, 11, 16 |
+| [x] | FE-07 | P0 | Layout + página Customer Dashboard + verificación visual, responsive y a11y | FE-03, FE-04, FE-05, FE-06 | 01–06, 11, 16 |
 | [ ] | FE-08 | P0 | README | FE-07 | 10 |
 | [ ] | FE-09 | P1 | Detalle de cliente | FE-07 | 12 |
 | [ ] | FE-10 | P1 | Pulido de accesibilidad y responsive | FE-07 | 14 |
@@ -90,10 +90,9 @@
   1. `MOCK_SCENARIO` en `ok`, `empty` y `error`, incluido "Reintentar".
   2. Filtro, búsqueda, combinación de ambos y "Limpiar filtros"; el resumen no cambia al filtrar.
   3. Recorrido con teclado (Tab, Shift+Tab, Enter, flechas en el selector) con el foco visible en encabezado, búsqueda, selector y botones.
-- **Verificación visual obligatoria** (capturas headless con Microsoft Edge, sin dependencias; se adjuntan las rutas de las imágenes):
-  - Comando por ancho: `msedge --headless=new --disable-gpu --hide-scrollbars --virtual-time-budget=3000 --window-size=<ancho>,1400 --screenshot=<ruta>.png http://localhost:5173/`.
-  - Anchos: **375, 768, 1024 y 1280 px**, en el escenario `ok`. Además, 375 y 1280 en `empty` y `error`. El estado de carga se captura con `--virtual-time-budget=100`.
-  - **Checklist visual:**
+- **Verificación en navegador** (verificador externo, fuera de los repos; ARCHITECTURE §7):
+  - `node "C:\Users\Alejandro\Downloads\liqu1d-assessment\tools\fe07-verify\fe07-verify.mjs" "<carpeta de capturas fuera del repo>"`. Cubre 375, 768, 1024 y 1280 px; los escenarios `ok`, `empty` y `error`; la carga, los filtros, el reintento, el teclado, el foco, el desbordamiento, las peticiones y la consola.
+  - Las capturas se inspeccionan visualmente con este **checklist**:
     1. Sin scroll horizontal en ningún ancho; contenido centrado con un máximo de 1280 px.
     2. Tarjetas de cliente por debajo de 768 px y tabla desde 768 px.
     3. Resumen en 2 columnas por debajo de 1024 px y en 4 desde 1024 px, con cifras correctas.
@@ -103,7 +102,6 @@
     7. Radios de 8 a 12 px y sombras mínimas.
     8. Texto secundario legible sobre el canvas (`muted-strong`).
     9. Carga con skeletons y sin cifras; error sin resumen y con "Reintentar"; vacío sin filtros.
-  - Comprobación automática del desbordamiento horizontal: abrir la página en el navegador a 375 px y verificar en la consola que `document.documentElement.scrollWidth <= window.innerWidth`.
 - **AC:** FE-AC-01…06, FE-AC-11 y FE-AC-16.
 
 ### FE-08 · P0 · README

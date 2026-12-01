@@ -211,13 +211,36 @@ let loadState = $state<LoadState>('loading');
 let errorMessage = $state('');
 let statusFilter = $state<StatusFilter>('ALL');
 let searchQuery = $state('');
+let directoryHeading = $state<HTMLHeadingElement>();
+let inFlight = false; // no reactivo: evita peticiones concurrentes
 const visibleCustomers = $derived(filterCustomers(customers, statusFilter, searchQuery));
-async function loadCustomers(): Promise<void> { /* loading → ready | error (ApiError.message) */ }
-function clearFilters(): void { statusFilter = 'ALL'; searchQuery = ''; }
-onMount(loadCustomers);
+const showDirectoryData = $derived(loadState === 'ready' && customers.length > 0);
+const liveMessage = $derived.by(() => { /* ver tabla de la región aria-live */ });
+async function loadCustomers(): Promise<void> { /* si inFlight → return; loading → ready | error */ }
+function retry(): void { directoryHeading?.focus(); void loadCustomers(); }
+function clearFilters(): void { statusFilter = 'ALL'; searchQuery = ''; void tick().then(() => directoryHeading?.focus()); }
+onMount(() => { void loadCustomers(); });
 ```
 
 La plantilla aplica UI-4 con `{#if}` / `{:else if}`. No se usan stores (`writable`) ni `$:`.
+
+**Decisiones de FE-07 (aprobadas):**
+- **Carga de datos:** `listCustomers(PUBLIC_API_BASE_URL)`, con la variable importada de `$app/env/public` en la página. La carga se hace en `onMount`, así que el SSR y la hidratación muestran el estado `loading` sin desajustes. Filtrar no hace peticiones (D6).
+- **Concurrencia:** la bandera no reactiva `inFlight` ignora `loadCustomers()` mientras hay una petición en curso. Además, el botón "Reintentar" desaparece durante la carga.
+- **Errores:** `errorMessage` toma `ApiError.message` (en español). Cualquier otra excepción muestra el respaldo "Ocurrió un error inesperado. Inténtalo de nuevo.". En error, `customers` se vacía.
+- **Región `aria-live` persistente** (`<p aria-live="polite" aria-atomic="true">`), siempre en el DOM y **fuera** del contenedor con `aria-busy`:
+
+  | Estado | Texto | Visible |
+  |---|---|---|
+  | `loading` | `Cargando clientes…` | No (`sr-only`) |
+  | `error` | vacío (el anuncio lo hace `role="alert"` de ErrorState) | — |
+  | `ready` sin clientes | `Aún no hay clientes registrados.` | No (`sr-only`) |
+  | `ready` con clientes | `Mostrando X de Y clientes` (`cliente` en singular si Y es 1) | Sí (`text-sm text-muted`) |
+
+- **`aria-busy`:** se aplica solo al contenedor de resultados (lo que se sustituye al cargar), nunca a la región `aria-live`.
+- **Foco programático:** tras "Reintentar" y "Limpiar filtros", el botón desaparece; el foco pasa al `<h2 id="directory-title" tabindex="-1">`. Este muestra `focus:outline-2 focus:outline-offset-4 focus:outline-accent`. Se usa `focus:` y no `focus-visible:` porque el foco llega por programa y debe verse aunque la acción se haya hecho con el ratón.
+- **Resumen:** con 0 clientes muestra 0/0/0/0, que son cifras reales. Durante la carga muestra el skeleton y, ante un error, no se muestra.
+- **Imports:** la página importa solo los 7 componentes que usa directamente; `StatusBadge` lo usan internamente la tabla y las tarjetas.
 
 **Composición (FE-07)**, dentro del contenedor del layout:
 1. **Cabecera de página:** `<h1>` "Clientes" + descripción (SPEC §4); `<svelte:head><title>Clientes · Customer Dashboard</title>`.
@@ -226,14 +249,13 @@ La plantilla aplica UI-4 con `{#if}` / `{:else if}`. No se usan stores (`writabl
    - `loading` → `<LoadingState variant="summary" />`;
    - `error` → nada (no se muestran cifras).
 3. **Panel del directorio** (`<section aria-labelledby>`, superficie blanca): `<h2>` "Directorio de clientes" + descripción. Después, según el estado:
-   - `loading` → contenedor con `aria-busy="true"` y `<LoadingState variant="list" />`;
-   - `error` → `<ErrorState message={errorMessage} onRetry={loadCustomers} />`;
-   - `ready` sin clientes → `<EmptyState variant="no-data" />`, sin filtros ni contador;
-   - `ready` con clientes:
-     - `<CustomerFilters bind:status={statusFilter} bind:query={searchQuery} />`;
-     - contador `aria-live="polite"`: "Mostrando {visibleCustomers.length} de {customers.length} clientes";
-     - si `visibleCustomers` está vacío → `<EmptyState variant="no-results" onClearFilters={clearFilters} />`;
-     - si no, `<CustomerTable>` y `<CustomerCardList>` con `visibleCustomers`.
+   - cabecera del panel: `<h2>`, descripción, `<CustomerFilters>` (solo si `showDirectoryData`) y la región `aria-live` persistente;
+   - contenedor de resultados con `aria-busy={loadState === 'loading'}`:
+     - `loading` → `<LoadingState variant="list" />`;
+     - `error` → `<ErrorState message={errorMessage} onRetry={retry} />`;
+     - `ready` sin clientes → `<EmptyState variant="no-data" />` (sin filtros; contador solo para lectores de pantalla);
+     - `ready` con clientes y sin coincidencias → `<EmptyState variant="no-results" onClearFilters={clearFilters} />`;
+     - si no, `<CustomerTable>` y `<CustomerCardList>` (en un `div class="p-4 md:hidden"`) con `visibleCustomers`.
 4. **Layout** (`+layout.svelte`, FE-07):
    - encabezado blanco con borde inferior y la identidad "Customer Dashboard" como enlace a `resolve('/')`, con un logotipo SVG decorativo;
    - `<main>` con `mx-auto w-full max-w-7xl` (1280 px) y padding lateral `px-4 md:px-6 lg:px-8`.
@@ -247,7 +269,11 @@ La plantilla aplica UI-4 con `{#if}` / `{:else if}`. No se usan stores (`writabl
   - `api.test.ts` (con `fetch` inyectado y una URL base de prueba; sin simular `$app/*`): URL y cabecera `Accept`; 200 con lista válida, vacía y con propiedades adicionales; error de red; 404, 422, 5xx y otro código (mensaje y `kind`); JSON no válido; elementos con propiedades ausentes, tipos incorrectos o un estado no válido; body que no es un array.
   - `customers.test.ts` también cubre `summarizeCustomers` (lista vacía, conteos por estado y total) y que cada estado tenga `dotClass`. `format.test.ts` también cubre `getInitials`.
   - `components/components.test.ts` (FE-05 y FE-06): render SSR con `render()` de `svelte/server` en el proyecto `server` de Vitest, sin dependencias nuevas. Comprueba semántica y contenido: etiquetas, `aria-hidden` en lo decorativo, `scope`, `caption`, labels asociadas, opciones, valores del resumen y textos de los estados. La apariencia visual no se prueba aquí: se verifica con capturas en FE-07.
-- **Manual y capturas (FE-07):** FE-AC-01, 04, 05, 06, 08, 11 y 16. Capturas headless con Microsoft Edge instalado (`msedge --headless=new --screenshot`) a 375, 768, 1024 y 1280 px, siguiendo los pasos de TASKS FE-07.
+- **Navegador (FE-07):** FE-AC-01, 04, 05, 06, 08, 11 y 16.
+  - Se usa un verificador externo **fuera de ambos repositorios y no entregable** (`liqu1d-assessment/tools/fe07-verify/`: `cdp.mjs` + `fe07-verify.mjs`). Controla el Microsoft Edge instalado mediante CDP, con solo `fetch`/`WebSocket` de Node, sin dependencias.
+  - Levanta el servidor de desarrollo para cada `MOCK_SCENARIO`, comprueba el comportamiento a 375/768/1024/1280 px (estados, filtros, foco, teclado, desbordamiento, peticiones y consola) y guarda capturas fuera del repo.
+  - Usa `Page.bringToFront` porque, en headless, una página sin foco no aplica `:focus`.
+  - Las capturas se inspeccionan visualmente: el verificador no sustituye esa revisión.
 - **P2:** test interactivo de `StatusBadge` con `@testing-library/svelte`.
 
 ## 8. Configuración

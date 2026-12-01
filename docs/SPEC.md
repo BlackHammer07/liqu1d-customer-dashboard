@@ -77,7 +77,7 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
 | Columnas | `Cliente` (avatar con iniciales + nombre + email), `Estado`, `Fecha de registro` (+ `Acciones` en P1) |
 | Tarjeta de cliente (mobile) | Nombre, email, badge de estado y `Fecha de registro` |
 | Badge | ACTIVE → `Activo` (verde) · PENDING → `Pendiente` (ámbar) · BLOCKED → `Bloqueado` (rojo) |
-| Error | `No se pudieron cargar los clientes.` + botón `Reintentar` |
+| Error | `No se pudieron cargar los clientes.` + mensaje de `ApiError` (en español) + botón `Reintentar`. Mensaje de respaldo para excepciones inesperadas: `Ocurrió un error inesperado. Inténtalo de nuevo.` |
 | Vacío (sin datos) | `Aún no hay clientes registrados.` |
 | Sin resultados (por filtros) | `Ningún cliente coincide con los filtros.` + botón `Limpiar filtros` |
 | Detalle (P1) | Botón `Ver detalle`; enlace `Volver al dashboard`; 404: `Cliente no encontrado` |
@@ -101,7 +101,7 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
 | A11Y-2 | Los controles tienen `<label>` asociado (puede ser visualmente oculto con `sr-only`). |
 | A11Y-3 | El estado no se comunica solo con color: el badge siempre muestra texto. |
 | A11Y-4 | El foco es visible en todos los elementos interactivos y todo es operable con teclado. |
-| A11Y-5 | El contenedor de la lista tiene `aria-busy="true"` durante la carga, y el contador usa `aria-live="polite"`. |
+| A11Y-5 | El contenedor de resultados tiene `aria-busy="true"` durante la carga. Una región `aria-live="polite"` persistente, **fuera** de ese contenedor, anuncia la carga, la ausencia de clientes y el contador "Mostrando X de Y clientes" (ARCHITECTURE §6). Tras "Reintentar" o "Limpiar filtros", el foco pasa al `h2` del directorio, con un indicador visible. |
 | A11Y-6 | El texto tiene un contraste mínimo de 4.5:1, incluidos los badges. El texto secundario usa `#64748B` sobre superficies blancas y `#475569` sobre el fondo `#F5F7FA` (ARCHITECTURE §9). |
 | A11Y-8 | Los bordes de los controles de formulario (búsqueda y selector) tienen un contraste ≥ 3:1 con su entorno (`#8A94A6`). Los iconos y avatares son decorativos (`aria-hidden="true"`). |
 | A11Y-7 | El documento declara `lang="es"`, cada página tiene un `<title>` significativo y hay un único `<h1>` por página. |
