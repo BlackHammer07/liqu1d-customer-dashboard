@@ -188,7 +188,7 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
 | FE-AC-04 | `StatusBadge` acepta `status` como prop y muestra la etiqueta y el color de cada estado | Manual (test de componente: P2) | P0 |
 | FE-AC-05 | Los estados de carga, error con "Reintentar", vacío y sin resultados con "Limpiar filtros" cumplen UI-4 y UI-5 | Manual con `MOCK_SCENARIO=ok\|empty\|error` | P0 |
 | FE-AC-06 | Se cumplen RWD-1…3 a 375, 768 y 1280 px | Manual (DevTools) | P0 |
-| FE-AC-07 | El cliente HTTP convierte las respuestas no 2xx en `ApiError(status, message)` y los fallos de red en `ApiError(0, ...)` | Unit test | P0 |
+| FE-AC-07 | El cliente HTTP distingue tres tipos de error: fallos de red (`ApiError` con `kind: 'network'`, `status` 0), respuestas no 2xx (`kind: 'http'`) y respuestas 2xx con JSON no válido o con una forma inesperada (`kind: 'invalid_response'`). Los mensajes están en español según el código HTTP. Rechaza clientes con propiedades obligatorias ausentes, tipos incorrectos o un estado no válido; acepta arrays vacíos y propiedades adicionales. | Unit test | P0 |
 | FE-AC-08 | El mock cumple §5: filtro `?status=`, 422 si el status es inválido y escenarios `ok`/`empty`/`error` | Manual (navegador o `curl`) | P0 |
 | FE-AC-09 | `npm run check`, `npm run lint`, `npm run test` y `npm run build` en verde; sin `any` ni sintaxis de Svelte 4 | Comando + revisión | P0 |
 | FE-AC-10 | El README cubre instalación, ejecución, variables, escenarios del mock, integración con el backend y decisiones técnicas | Revisión | P0 |

@@ -84,7 +84,7 @@ Escenarios del mock: define `MOCK_SCENARIO=ok|empty|error` en `.env` y reinicia 
 ## Seguridad
 
 - Nunca incluyas `.env`, credenciales ni datos reales. La semilla del mock usa `@example.com`.
-- No muestres al usuario mensajes internos ni trazas. Usa el `detail` solo cuando es un string.
+- No muestres al usuario mensajes internos ni trazas. El cliente HTTP no muestra el `detail` del backend (está en inglés): usa los mensajes en español de ARCHITECTURE §4 (`lib/api.ts`).
 
 ## Definición de terminado (DoD)
 

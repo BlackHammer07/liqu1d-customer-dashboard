@@ -45,7 +45,7 @@ customer-dashboard/
 │   │   ├── customers.test.ts
 │   │   ├── format.ts                # formatDate(), formatDateTime()
 │   │   ├── format.test.ts
-│   │   ├── api.ts                   # ApiError, listCustomers(), getCustomer()
+│   │   ├── api.ts                   # ApiError, isCustomer(), listCustomers() (getCustomer() en FE-09)
 │   │   ├── api.test.ts
 │   │   ├── components/
 │   │   │   ├── StatusBadge.svelte
@@ -74,7 +74,7 @@ customer-dashboard/
 ## 3. Flujo de datos
 
 ```
-+page.svelte ──onMount / Reintentar──▶ listCustomers(fetch)  (lib/api.ts)
++page.svelte ──onMount / Reintentar──▶ listCustomers(PUBLIC_API_BASE_URL, fetch)  (lib/api.ts)
                                              │  GET {PUBLIC_API_BASE_URL}/customers
                                              ▼
                   ┌───────────── /api (por defecto) ─────────────┐   ┌──── http://localhost:8000 ────┐
@@ -86,7 +86,7 @@ customers ($state) ─▶ visibleCustomers = $derived(filterCustomers(customers,
 ```
 
 - **Variables de entorno** (declaradas en `src/env.ts`, leídas en tiempo de ejecución):
-  - `PUBLIC_API_BASE_URL` se importa de `$app/env/public` en `lib/api.ts`;
+  - `PUBLIC_API_BASE_URL` se importa de `$app/env/public` en los consumidores (`+page.svelte` en FE-07 y el load del detalle en FE-09), que la pasan como argumento a `lib/api.ts`;
   - `MOCK_SCENARIO` se importa de `$app/env/private` solo en `routes/api/customers/+server.ts`, que lo pasa como argumento a la lógica pura del mock.
 - **Carga del dashboard en el cliente** (`onMount`): el SSR renderiza el estado `loading` (skeleton) y el navegador hace la petición. Así el estado de carga es visible y el botón "Reintentar" reutiliza la misma función.
 - **Detalle (P1):** universal load en `customers/[id]/+page.ts` con el `fetch` de SvelteKit. Un `ApiError` 404 se convierte en `error(404, 'Cliente no encontrado')`, que renderiza `+error.svelte`; cualquier otro error, en `error(500, ...)`. Los cambios de SvelteKit 3 en el manejo de errores (`error()` con mensaje string, `App.Error` con `status`, `page` de `$app/state`) se revisan al especificar FE-09.
@@ -127,13 +127,34 @@ export type StatusFilter = CustomerStatus | 'ALL';
 - Si el ISO no es válido, devuelven `'—'`.
 
 ### `lib/api.ts`
-- `class ApiError extends Error { constructor(public status: number, message: string) }`.
-- Función interna `request<T>(fetchFn: typeof fetch, path: string): Promise<T>`:
-  - construye `${PUBLIC_API_BASE_URL}${path}` (de `$app/env/public`);
-  - si hay un error de red → `ApiError(0, 'No se pudo conectar con el servidor')`;
-  - si la respuesta no es `ok` → `ApiError(status, detail)`, donde `detail` es el `detail` del body cuando es string o, si no, un mensaje genérico según el status.
-- `listCustomers(fetchFn = fetch): Promise<Customer[]>` y `getCustomer(fetchFn, id): Promise<Customer>`. Ambas se implementan en FE-04; `getCustomer` se usa en el detalle (P1).
-- La función de fetch es inyectable: permite usar el `fetch` de SvelteKit en los loads y simularla en los tests.
+TypeScript puro: **no importa módulos virtuales de SvelteKit** (`$app/*`). La URL base y `fetch` se inyectan como parámetros; el consumidor lee `PUBLIC_API_BASE_URL` de `$app/env/public` y la pasa. Sin dependencias ni capas adicionales.
+
+- **`ApiError`:**
+  - `class ApiError extends Error`, con `readonly kind: 'network' | 'http' | 'invalid_response'` y `readonly status: number`;
+  - `status` es 0 en los errores de red; en los demás, es el código HTTP de la respuesta.
+- **Mensajes en español** (nunca el `detail` del backend, que está en inglés):
+
+  | Caso | `kind` | Mensaje |
+  |---|---|---|
+  | `fetch` rechaza (red, CORS, servidor caído) | `network` | `No se pudo conectar con el servidor.` |
+  | HTTP 404 | `http` | `El recurso solicitado no existe.` |
+  | HTTP 422 | `http` | `La solicitud no es válida.` |
+  | HTTP 5xx | `http` | `El servidor no pudo procesar la solicitud.` |
+  | Otro código no 2xx | `http` | `Error inesperado del servidor (HTTP {status}).` |
+  | 2xx con JSON no válido o con una forma inesperada | `invalid_response` | `La respuesta del servidor no es válida.` |
+
+  En las respuestas que no son 2xx no se lee el body.
+- **Type guards** (sin dependencias; el JSON se trata como `unknown`):
+  - `isCustomer(value: unknown): value is Customer`: objeto no nulo; `id`, `name`, `email` y `created_at` son strings; `status` ∈ `CUSTOMER_STATUSES`.
+  - Acepta propiedades adicionales.
+  - No repite las validaciones de formato del backend (UUID, email, fecha).
+  - Un array vacío es válido.
+- **`listCustomers(baseUrl: string, fetchFn: typeof fetch = fetch): Promise<Customer[]>`:**
+  1. hace `GET ${baseUrl}/customers` con `Accept: application/json`;
+  2. si la respuesta es 2xx, parsea el JSON como `unknown` y exige un array en el que **todos** los elementos cumplan `isCustomer`;
+  3. si no, lanza `ApiError` según la tabla anterior.
+- **`getCustomer(baseUrl, id, fetchFn)`** queda **fuera de FE-04**: se implementa en FE-09 (P1) reutilizando `isCustomer` y el mismo manejo de errores.
+- `fetch` es inyectable: permite usar el `fetch` de SvelteKit en los loads (FE-09) y simularlo en los tests.
 
 ### `lib/server/mock-customers.ts`
 - Semilla de unos 12 clientes:
@@ -193,7 +214,7 @@ La plantilla aplica UI-4 con `{#if}` / `{:else if}`. No se usan stores (`writabl
   - `customers.test.ts`: filtro por cada estado, `ALL`, búsqueda por nombre y por email, mayúsculas, `trim`, combinación AND, consulta vacía, no mutación de la entrada.
   - `format.test.ts`: fecha válida e inválida. Es determinista: fija `process.env.TZ` durante el test y lo restaura al terminar, y compara con expresiones regulares tolerantes a variaciones de ICU (p. ej., `nov` / `nov.`).
   - `server/mock-customers.test.ts`: forma de cada cliente según el contrato, orden y desempate (con una lista inyectada), filtro, `status` repetido, 422 exacto (vacío, minúsculas, inválido), precedencia de la validación sobre el escenario, `empty`, `error` e inmutabilidad de la semilla.
-  - `api.test.ts` (con fetch simulado): 200, 404 con `detail` string, 422 con `detail` array (mensaje genérico) y error de red.
+  - `api.test.ts` (con `fetch` inyectado y una URL base de prueba; sin simular `$app/*`): URL y cabecera `Accept`; 200 con lista válida, vacía y con propiedades adicionales; error de red; 404, 422, 5xx y otro código (mensaje y `kind`); JSON no válido; elementos con propiedades ausentes, tipos incorrectos o un estado no válido; body que no es un array.
 - **Manual (P0):** FE-AC-01, 04, 05, 06, 08 y 11, siguiendo los pasos del README.
 - **P2:** test de componente de `StatusBadge` con `@testing-library/svelte`.
 

@@ -58,7 +58,11 @@
 - **AC:** FE-AC-08 (lógica automatizada con Vitest y comportamiento HTTP verificado manualmente).
 
 ### FE-04 · P0 · Cliente HTTP
-- **Entregables:** `lib/api.ts` (`ApiError`, `listCustomers`; `getCustomer` también aquí porque es trivial y lo cubre el contrato), `PUBLIC_API_BASE_URL` (pública) añadida a `src/env.ts` (se crea si FE-03 aún no lo hizo) y `lib/api.test.ts` con fetch simulado.
+- **Entregables:**
+  - `PUBLIC_API_BASE_URL` (pública) añadida a `src/env.ts`, sin modificar `MOCK_SCENARIO`.
+  - `lib/api.ts` independiente de `$app/*`, con `ApiError` (`kind` + `status`), `isCustomer` y `listCustomers(baseUrl, fetchFn)`; la URL base y `fetch` se inyectan.
+  - `lib/api.test.ts` con `fetch` inyectado.
+  - `getCustomer` queda para FE-09.
 - **AC:** FE-AC-07.
 
 ### FE-05 · P0 · Componentes de presentación
@@ -96,6 +100,7 @@
 
 ### FE-09 · P1 · Detalle
 - **Entregables:**
+  - `getCustomer(baseUrl, id, fetchFn)` en `lib/api.ts` (reutiliza `isCustomer` y el manejo de errores) + tests.
   - `routes/api/customers/[id]/+server.ts` (mock: 404 `CUSTOMER_NOT_FOUND`, respeta `MOCK_SCENARIO`).
   - `routes/customers/[id]/+page.ts` y `+page.svelte`.
   - `routes/+error.svelte` (antes de especificarla, revisar los cambios de manejo de errores de SvelteKit 3).
