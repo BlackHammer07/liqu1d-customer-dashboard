@@ -70,12 +70,12 @@ Leyenda: **[OF]** = requisito oficial (`requirements/frontend.pdf`) · **[PROP]*
 | `<title>` del dashboard | `Clientes · Customer Dashboard` |
 | Título de página (`h1`) / descripción | `Clientes` / `Consulta los datos y el estado de los clientes registrados.` |
 | Resumen (etiquetas de las tarjetas) | `Total de clientes`, `Activos`, `Pendientes`, `Bloqueados` |
-| Directorio (`h2`) / descripción | `Directorio de clientes` / `Busca por nombre o email y filtra por estado.` |
+| Directorio (`h2`) / descripción | `Directorio de clientes` / `Busca por nombre o email y filtra por estado.` (con filtros disponibles); sin filtros (carga, error o sin datos): `Listado de clientes registrados.` |
 | Filtro (label) | `Estado` · opciones `Todos`, `Activos`, `Pendientes`, `Bloqueados` |
 | Búsqueda (label / placeholder) | `Buscar` / `Buscar por nombre o email` |
 | Contador | `Mostrando {x} de {y} clientes`; `cliente` en singular si `{y}` es 1 (con `aria-live="polite"`) |
 | Columnas | `Cliente` (avatar con iniciales + nombre + email), `Estado`, `Fecha de registro` (+ `Acciones` en P1) |
-| Tarjeta de cliente (mobile) | Nombre, email, badge de estado y `Fecha de registro` |
+| Tarjeta de cliente (mobile) | Nombre y email a todo el ancho; pie con `Estado` (badge) y `Fecha de registro`; `Ver detalle` al final |
 | Badge | ACTIVE → `Activo` (verde) · PENDING → `Pendiente` (ámbar) · BLOCKED → `Bloqueado` (rojo) |
 | Error | `No se pudieron cargar los clientes.` + mensaje de `ApiError` (en español) + botón `Reintentar`. Mensaje de respaldo para excepciones inesperadas: `Ocurrió un error inesperado. Inténtalo de nuevo.` |
 | Vacío (sin datos) | `Aún no hay clientes registrados.` |

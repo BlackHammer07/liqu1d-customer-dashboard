@@ -39,7 +39,7 @@ customer-dashboard/
 │   ├── app.d.ts
 │   ├── env.ts                       # defineEnvVars(): PUBLIC_API_BASE_URL (pública), MOCK_SCENARIO (privada)
 │   ├── lib/
-│   │   ├── assets/favicon.svg       # favicon del template
+│   │   ├── assets/favicon.svg       # favicon con el logotipo de la identidad (FE-10)
 │   │   ├── types.ts                 # CustomerStatus, Customer, CUSTOMER_STATUSES, StatusFilter
 │   │   ├── customers.ts             # STATUS_META, FILTER_OPTIONS, filterCustomers(), summarizeCustomers()
 │   │   ├── customers.test.ts
@@ -56,6 +56,7 @@ customer-dashboard/
 │   │   │   ├── LoadingState.svelte
 │   │   │   ├── ErrorState.svelte
 │   │   │   ├── EmptyState.svelte
+│   │   │   ├── EmailText.svelte     # email con <wbr> tras la @ (FE-10)
 │   │   │   └── components.test.ts   # render SSR (svelte/server) de los componentes
 │   │   └── server/
 │   │       ├── mock-customers.ts    # semilla + getMockCustomersResponse() y getMockCustomerResponse() puras + delay() (server-only)
@@ -148,6 +149,7 @@ export type StatusFilter = CustomerStatus | 'ALL';
   - las pasa a mayúsculas con `toLocaleUpperCase('es-MX')`, conservando los acentos;
   - devuelve `'?'` si el nombre está vacío.
   - Ejemplos: "María de los Ángeles González" → "MG"; "Ana" → "A".
+- `splitEmail(email: string): { local: string; domain: string } | null` (FE-10): parte por la última `@`. Devuelve `null` si no hay `@` o si está al principio o al final.
 
 ### `lib/api.ts`
 TypeScript puro: **no importa módulos virtuales de SvelteKit** (`$app/*`). La URL base y `fetch` se inyectan como parámetros; el consumidor lee `PUBLIC_API_BASE_URL` de `$app/env/public` y la pasa. Sin dependencias ni capas adicionales.
@@ -232,6 +234,13 @@ En P1 (FE-09), `CustomerTable` y `CustomerCardList` añaden un enlace "Ver detal
 - **Tarjetas:** el enlace va al final de la tarjeta, a todo el ancho. El rediseño de la tarjeta corresponde a FE-10.
 - **Botón secundario:** `border border-control bg-surface text-ink hover:bg-canvas` (ink sobre surface 15.80:1 y sobre canvas 14.73:1; borde 3.06:1) + foco de §9.
 
+**Pulido visual (FE-10):**
+- **`EmailText`:** componente nuevo con la prop `email: string`. Renderiza `local@<wbr>domain` mediante `splitEmail` (o el email tal cual si no se puede partir) y se usa dentro de los `<p>`/`dd` de email de la tabla, las tarjetas y el detalle. El `<wbr>` favorece el salto tras la `@`; `wrap-anywhere` se conserva como respaldo. El criterio principal es la legibilidad sin desbordamientos.
+- **Tarjetas:** el nombre y el email ocupan todo el ancho junto al avatar. El pie es un `<dl>` de 2 columnas con `Estado` (badge) y `Fecha de registro` (alineada a la derecha), y "Ver detalle" va al final. El skeleton `list` móvil replica esta disposición con los mismos márgenes internos (`p-4`, `gap-3`, `mt-3 pt-3`).
+- **Resumen:** el icono va a la derecha dentro del `dt` (`flex min-h-10 items-start justify-between`), y el `dd` contiene solo la cifra, con `text-3xl tracking-tight`. El skeleton `summary` sigue la misma disposición.
+- **Tabla:** `<thead class="bg-canvas">` con las `th` en `text-muted-strong` (`muted` sobre canvas no llega a AA).
+- **Detalle:** todo el contenido va en `mx-auto w-full max-w-4xl`; en móvil no cambia.
+
 **Página de detalle y de error (FE-09):** ver §3 y SPEC §4. Reutilizan `StatusBadge`, `getInitials` y `formatDateTime`, sin componentes nuevos.
 - **Enlace "Volver al dashboard"** sobre el canvas: `text-muted-strong hover:text-ink`.
 - **Panel:** `rounded-xl border border-line bg-surface shadow-xs`.
@@ -274,12 +283,12 @@ La plantilla aplica UI-4 con `{#if}` / `{:else if}`. No se usan stores (`writabl
   | `ready` con clientes | `Mostrando X de Y clientes` (`cliente` en singular si Y es 1) | Sí (`text-sm text-muted`) |
 
 - **`aria-busy`:** se aplica solo al contenedor de resultados (lo que se sustituye al cargar), nunca a la región `aria-live`.
-- **Foco programático:** tras "Reintentar" y "Limpiar filtros", el botón desaparece; el foco pasa al `<h2 id="directory-title" tabindex="-1">`. Este muestra `focus:outline-2 focus:outline-offset-4 focus:outline-accent`. Se usa `focus:` y no `focus-visible:` porque el foco llega por programa y debe verse aunque la acción se haya hecho con el ratón.
+- **Foco programático:** tras "Reintentar" y "Limpiar filtros", el botón desaparece; el foco pasa al `<h2 id="directory-title" tabindex="-1">`. Este muestra `focus:outline-2 focus:outline-offset-4 focus:outline-accent` y lleva `w-fit` (FE-10), para que el contorno se ajuste al título. Se usa `focus:` y no `focus-visible:` porque el foco llega por programa y debe verse aunque la acción se haya hecho con el ratón.
 - **Resumen:** con 0 clientes muestra 0/0/0/0, que son cifras reales. Durante la carga muestra el skeleton y, ante un error, no se muestra.
 - **Imports:** la página importa solo los 7 componentes que usa directamente; `StatusBadge` lo usan internamente la tabla y las tarjetas.
 
 **Composición (FE-07)**, dentro del contenedor del layout:
-1. **Cabecera de página:** `<h1>` "Clientes" + descripción (SPEC §4); `<svelte:head><title>Clientes · Customer Dashboard</title>`.
+1. **Cabecera de página:** `<h1>` "Clientes" (`text-2xl md:text-3xl`, FE-10) + descripción (`text-sm md:text-base`) (SPEC §4); `<svelte:head><title>Clientes · Customer Dashboard</title>`. El subtítulo del directorio depende de `showDirectoryData` (SPEC §4).
 2. **Resumen:**
    - `ready` → `<CustomerSummary customers={customers} />` (conjunto completo, no `visibleCustomers`);
    - `loading` → `<LoadingState variant="summary" />`;

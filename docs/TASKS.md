@@ -133,7 +133,21 @@
 - **AC:** FE-AC-12.
 
 ### FE-10 · P1 · Pulido de accesibilidad y responsive
-- **Entregables:** ajustes surgidos de Lighthouse y de la revisión en un navegador adicional; anotar los hallazgos en el reporte.
+- **Entregables** (ARCHITECTURE §5, "Pulido visual"):
+  - `splitEmail` + tests y `EmailText.svelte` (tabla, tarjetas y detalle);
+  - tarjeta móvil con el pie Estado / Fecha de registro y su skeleton;
+  - resumen con el icono a la derecha y cifras más grandes y alineadas, y su skeleton;
+  - fondo en el encabezado de la tabla (`text-muted-strong`);
+  - jerarquía del `h1`;
+  - `w-fit` en el foco del `h2`;
+  - subtítulo condicional del directorio (SPEC §4);
+  - `max-w-4xl` en el detalle;
+  - favicon de la identidad.
+- **Verificación:**
+  - estándar;
+  - regresión con los verificadores de FE-07 e INT-01 sin modificarlos;
+  - inspección de las capturas;
+  - revisión manual del usuario, incluido Lighthouse de Accesibilidad en Edge DevTools.
 - **AC:** FE-AC-14.
 
 ### INT-01 · P1 · Integración real
