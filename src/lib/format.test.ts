@@ -1,0 +1,49 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { formatDate, formatDateTime } from '#lib/format.js';
+
+const ISO = '2026-12-01T03:21:02.164466Z';
+const originalTz = process.env.TZ;
+
+afterEach(() => {
+	if (originalTz === undefined) {
+		delete process.env.TZ;
+	} else {
+		process.env.TZ = originalTz;
+	}
+});
+
+describe('formatDate', () => {
+	it('formats the instant in the Mexico City time zone', () => {
+		process.env.TZ = 'America/Mexico_City';
+
+		expect(formatDate(ISO)).toMatch(/^30 nov\.? 2026$/);
+	});
+
+	it('formats the same instant on another day in UTC', () => {
+		process.env.TZ = 'UTC';
+
+		expect(formatDate(ISO)).toMatch(/^1 dic\.? 2026$/);
+	});
+
+	it.each(['not-a-date', ''])('returns an em dash for the invalid input %j', (iso) => {
+		expect(formatDate(iso)).toBe('—');
+	});
+});
+
+describe('formatDateTime', () => {
+	it('formats the instant with date and time in the Mexico City time zone', () => {
+		process.env.TZ = 'America/Mexico_City';
+
+		expect(formatDateTime(ISO)).toMatch(/^30 nov\.? 2026,? 9:21\s?p\.\s?m\.$/);
+	});
+
+	it('formats the same instant with date and time in UTC', () => {
+		process.env.TZ = 'UTC';
+
+		expect(formatDateTime(ISO)).toMatch(/^1 dic\.? 2026,? 3:21\s?a\.\s?m\.$/);
+	});
+
+	it.each(['not-a-date', ''])('returns an em dash for the invalid input %j', (iso) => {
+		expect(formatDateTime(iso)).toBe('—');
+	});
+});
