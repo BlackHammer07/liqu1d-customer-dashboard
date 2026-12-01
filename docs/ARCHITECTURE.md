@@ -41,25 +41,27 @@ customer-dashboard/
 │   ├── lib/
 │   │   ├── assets/favicon.svg       # favicon del template
 │   │   ├── types.ts                 # CustomerStatus, Customer, CUSTOMER_STATUSES, StatusFilter
-│   │   ├── customers.ts             # STATUS_META, FILTER_OPTIONS, filterCustomers()
+│   │   ├── customers.ts             # STATUS_META, FILTER_OPTIONS, filterCustomers(), summarizeCustomers()
 │   │   ├── customers.test.ts
-│   │   ├── format.ts                # formatDate(), formatDateTime()
+│   │   ├── format.ts                # formatDate(), formatDateTime(), getInitials()
 │   │   ├── format.test.ts
 │   │   ├── api.ts                   # ApiError, isCustomer(), listCustomers() (getCustomer() en FE-09)
 │   │   ├── api.test.ts
 │   │   ├── components/
 │   │   │   ├── StatusBadge.svelte
+│   │   │   ├── CustomerSummary.svelte
 │   │   │   ├── CustomerFilters.svelte
 │   │   │   ├── CustomerTable.svelte
 │   │   │   ├── CustomerCardList.svelte
 │   │   │   ├── LoadingState.svelte
 │   │   │   ├── ErrorState.svelte
-│   │   │   └── EmptyState.svelte
+│   │   │   ├── EmptyState.svelte
+│   │   │   └── components.test.ts   # render SSR (svelte/server) de los componentes
 │   │   └── server/
 │   │       ├── mock-customers.ts    # semilla + getMockCustomersResponse() pura + delay() (server-only)
 │   │       └── mock-customers.test.ts
 │   └── routes/
-│       ├── +layout.svelte           # header, contenedor, import de app.css
+│       ├── +layout.svelte           # encabezado con la identidad, contenedor de 1280 px, import de app.css
 │       ├── +page.svelte             # Customer Dashboard
 │       └── api/customers/+server.ts # mock GET /api/customers
 │       # P1: +error.svelte · customers/[id]/+page.ts · customers/[id]/+page.svelte
@@ -118,13 +120,19 @@ export type StatusFilter = CustomerStatus | 'ALL';
 ```
 
 ### `lib/customers.ts`
-- `STATUS_META: Record<CustomerStatus, { label: string; badgeClass: string }>` es la única fuente de etiquetas y colores.
+- `STATUS_META: Record<CustomerStatus, { label: string; badgeClass: string; dotClass: string }>` es la única fuente de etiquetas y colores de estado. `dotClass` (FE-05) es el color del indicador circular: ACTIVE `bg-green-600`, PENDING `bg-amber-500`, BLOCKED `bg-red-600`.
 - `FILTER_OPTIONS: { value: StatusFilter; label: string }[]` contiene Todos, Activos, Pendientes y Bloqueados.
 - `filterCustomers(customers: Customer[], status: StatusFilter, query: string): Customer[]` es una función pura que cumple UI-1 y UI-2 y no muta la entrada.
+- `summarizeCustomers(customers: readonly Customer[]): CustomerCounts` (FE-05): función pura que devuelve `{ total, ACTIVE, PENDING, BLOCKED }` sobre la lista recibida. Tipo `CustomerCounts = { total: number } & Record<CustomerStatus, number>`.
 
 ### `lib/format.ts`
 - `formatDate(iso: string): string` y `formatDateTime(iso: string): string` usan `Intl.DateTimeFormat('es-MX', ...)` en la zona horaria del entorno (la del navegador).
 - Si el ISO no es válido, devuelven `'—'`.
+- `getInitials(name: string): string` (FE-05), para el avatar decorativo:
+  - toma la inicial de la primera palabra y la de la última si hay más de una;
+  - las pasa a mayúsculas con `toLocaleUpperCase('es-MX')`, conservando los acentos;
+  - devuelve `'?'` si el nombre está vacío.
+  - Ejemplos: "María de los Ángeles González" → "MG"; "Ana" → "A".
 
 ### `lib/api.ts`
 TypeScript puro: **no importa módulos virtuales de SvelteKit** (`$app/*`). La URL base y `fetch` se inyectan como parámetros; el consumidor lee `PUBLIC_API_BASE_URL` de `$app/env/public` y la pasa. Sin dependencias ni capas adicionales.
@@ -179,17 +187,20 @@ TypeScript puro: **no importa módulos virtuales de SvelteKit** (`$app/*`). La U
 
 ## 5. Componentes
 
-| Componente | Props (`$props()`) | Responsabilidad |
-|---|---|---|
-| `StatusBadge` | `status: CustomerStatus` | Pill con la etiqueta y las clases de `STATUS_META` |
-| `CustomerFilters` | `status: StatusFilter` (`$bindable`), `query: string` (`$bindable`) | `<select>` de estado + `<input type="search">`, con labels; apilados en mobile y en línea desde `md` |
-| `CustomerTable` | `customers: Customer[]` | Tabla semántica (`hidden md:table` o contenedor equivalente) |
-| `CustomerCardList` | `customers: Customer[]` | `<ul>` de cards (`md:hidden`) |
-| `LoadingState` | — | Skeleton con unas 5 filas; `aria-busy` lo gestiona el contenedor de la página |
-| `ErrorState` | `message: string`, `onRetry: () => void` | Mensaje + botón Reintentar |
-| `EmptyState` | `variant: 'no-data' \| 'no-results'`, `onClearFilters?: () => void` | Mensaje según la variante; el botón Limpiar solo aparece en `no-results` |
+Componentes **presentacionales**: reciben datos por `$props()` y no hacen peticiones, no leen variables de entorno ni contienen estado de página. Siguen el sistema visual de §9.
 
-En P1, `CustomerTable` y `CustomerCardList` añaden un enlace "Ver detalle" (`<a href={resolve('/customers/[id]', { id })}>` con estilo de botón y `aria-label` que incluye el nombre).
+| Componente | Tarea | Props (`$props()`) | Responsabilidad |
+|---|---|---|---|
+| `StatusBadge` | FE-05 | `status: CustomerStatus` | Pill compacta `rounded-full`: indicador circular decorativo (`aria-hidden`, `dotClass`) + etiqueta (`label`), con las clases de `STATUS_META`. |
+| `CustomerSummary` | FE-05 | `customers: readonly Customer[]` | `<section aria-label="Resumen de clientes">` con un `<dl>` de 4 tarjetas: Total de clientes, Activos, Pendientes y Bloqueados. Valores de `summarizeCustomers`, cada uno con un icono SVG decorativo. Rejilla de 2 columnas y de 4 desde `lg`. Solo informativo: sin botones ni filtros. |
+| `CustomerFilters` | FE-05 | `status: StatusFilter` (`$bindable`, por defecto `'ALL'`), `query: string` (`$bindable`, por defecto `''`) | Búsqueda (`type="search"` con icono de lupa) y `<select>` nativo estilizado (chevron SVG) con `FILTER_OPTIONS`. Labels visibles y asociadas con ids de `$props.id()`. Controles apilados en mobile y en una fila desde `md`. |
+| `CustomerTable` | FE-05 | `customers: readonly Customer[]` | `hidden md:block`; `<table>` semántica con `<caption class="sr-only">`. Columnas: Cliente (`<th scope="row">` con avatar de iniciales `aria-hidden`, nombre y email), Estado y Fecha de registro (`<time>` + `formatDate`). Separadores sutiles, hover discreto y `wrap-anywhere` en nombre y email. |
+| `CustomerCardList` | FE-05 | `customers: readonly Customer[]` | `md:hidden`; `<ul>` de tarjetas (`<li>`) con los mismos datos que la tabla: avatar, nombre, email y badge, más `<dl>` con "Fecha de registro". Sin scroll horizontal. |
+| `LoadingState` | FE-06 | `variant: 'summary' \| 'list'` | Skeletons con `animate-pulse`. `summary`: 4 tarjetas con la misma rejilla que `CustomerSummary`. `list`: unas 5 filas, adaptadas a la tabla y a las tarjetas, más el texto `sr-only` "Cargando clientes…". |
+| `ErrorState` | FE-06 | `message: string`, `onRetry: () => void` | `role="alert"`: icono, título "No se pudieron cargar los clientes.", `message` (de `ApiError`, en español) y botón "Reintentar". |
+| `EmptyState` | FE-06 | `variant: 'no-data' \| 'no-results'`, `onClearFilters?: () => void` | Mensaje según la variante (SPEC §4). El botón "Limpiar filtros" solo aparece en `no-results`. |
+
+En P1 (FE-09), `CustomerTable` y `CustomerCardList` añaden un enlace "Ver detalle" (`<a href={resolve('/customers/[id]', { id })}>` con estilo de botón y `aria-label` que incluye el nombre).
 
 ## 6. Estado de la página (`routes/+page.svelte`)
 
@@ -208,6 +219,25 @@ onMount(loadCustomers);
 
 La plantilla aplica UI-4 con `{#if}` / `{:else if}`. No se usan stores (`writable`) ni `$:`.
 
+**Composición (FE-07)**, dentro del contenedor del layout:
+1. **Cabecera de página:** `<h1>` "Clientes" + descripción (SPEC §4); `<svelte:head><title>Clientes · Customer Dashboard</title>`.
+2. **Resumen:**
+   - `ready` → `<CustomerSummary customers={customers} />` (conjunto completo, no `visibleCustomers`);
+   - `loading` → `<LoadingState variant="summary" />`;
+   - `error` → nada (no se muestran cifras).
+3. **Panel del directorio** (`<section aria-labelledby>`, superficie blanca): `<h2>` "Directorio de clientes" + descripción. Después, según el estado:
+   - `loading` → contenedor con `aria-busy="true"` y `<LoadingState variant="list" />`;
+   - `error` → `<ErrorState message={errorMessage} onRetry={loadCustomers} />`;
+   - `ready` sin clientes → `<EmptyState variant="no-data" />`, sin filtros ni contador;
+   - `ready` con clientes:
+     - `<CustomerFilters bind:status={statusFilter} bind:query={searchQuery} />`;
+     - contador `aria-live="polite"`: "Mostrando {visibleCustomers.length} de {customers.length} clientes";
+     - si `visibleCustomers` está vacío → `<EmptyState variant="no-results" onClearFilters={clearFilters} />`;
+     - si no, `<CustomerTable>` y `<CustomerCardList>` con `visibleCustomers`.
+4. **Layout** (`+layout.svelte`, FE-07):
+   - encabezado blanco con borde inferior y la identidad "Customer Dashboard" como enlace a `resolve('/')`, con un logotipo SVG decorativo;
+   - `<main>` con `mx-auto w-full max-w-7xl` (1280 px) y padding lateral `px-4 md:px-6 lg:px-8`.
+
 ## 7. Pruebas
 
 - **Vitest (P0):** cada test con al menos una aserción (`requireAssertions`).
@@ -215,8 +245,10 @@ La plantilla aplica UI-4 con `{#if}` / `{:else if}`. No se usan stores (`writabl
   - `format.test.ts`: fecha válida e inválida. Es determinista: fija `process.env.TZ` durante el test y lo restaura al terminar, y compara con expresiones regulares tolerantes a variaciones de ICU (p. ej., `nov` / `nov.`).
   - `server/mock-customers.test.ts`: forma de cada cliente según el contrato, orden y desempate (con una lista inyectada), filtro, `status` repetido, 422 exacto (vacío, minúsculas, inválido), precedencia de la validación sobre el escenario, `empty`, `error` e inmutabilidad de la semilla.
   - `api.test.ts` (con `fetch` inyectado y una URL base de prueba; sin simular `$app/*`): URL y cabecera `Accept`; 200 con lista válida, vacía y con propiedades adicionales; error de red; 404, 422, 5xx y otro código (mensaje y `kind`); JSON no válido; elementos con propiedades ausentes, tipos incorrectos o un estado no válido; body que no es un array.
-- **Manual (P0):** FE-AC-01, 04, 05, 06, 08 y 11, siguiendo los pasos del README.
-- **P2:** test de componente de `StatusBadge` con `@testing-library/svelte`.
+  - `customers.test.ts` también cubre `summarizeCustomers` (lista vacía, conteos por estado y total) y que cada estado tenga `dotClass`. `format.test.ts` también cubre `getInitials`.
+  - `components/components.test.ts` (FE-05 y FE-06): render SSR con `render()` de `svelte/server` en el proyecto `server` de Vitest, sin dependencias nuevas. Comprueba semántica y contenido: etiquetas, `aria-hidden` en lo decorativo, `scope`, `caption`, labels asociadas, opciones, valores del resumen y textos de los estados. La apariencia visual no se prueba aquí: se verifica con capturas en FE-07.
+- **Manual y capturas (FE-07):** FE-AC-01, 04, 05, 06, 08, 11 y 16. Capturas headless con Microsoft Edge instalado (`msedge --headless=new --screenshot`) a 375, 768, 1024 y 1280 px, siguiendo los pasos de TASKS FE-07.
+- **P2:** test interactivo de `StatusBadge` con `@testing-library/svelte`.
 
 ## 8. Configuración
 
@@ -228,3 +260,34 @@ La plantilla aplica UI-4 con `{#if}` / `{:else if}`. No se usan stores (`writabl
 - Ambas se declaran en `src/env.ts` y se leen en tiempo de ejecución.
 - En desarrollo y al compilar, SvelteKit carga `.env` y `.env.local`.
 - `.env` está en `.gitignore`; `.env.example` sí se versiona.
+
+## 9. Sistema visual ("Modern Fintech SaaS", SPEC D13)
+
+**Tokens** (Tailwind v4, `@theme` en `src/app.css`; las utilidades se generan como `bg-canvas`, `text-ink`, `border-line`, etc.):
+
+| Token | Valor | Uso | Contraste verificado |
+|---|---|---|---|
+| `--color-canvas` | `#F5F7FA` | Fondo general (`body`) | — |
+| `--color-surface` | `#FFFFFF` | Encabezado, panel, tarjetas y controles | — |
+| `--color-primary` | `#15263E` | Identidad, avatar (`bg-primary/10 text-primary`), énfasis | 15.23:1 sobre blanco |
+| `--color-accent` | `#2563EB` | Botones primarios (texto blanco), foco | 5.17:1 (texto y foco) |
+| `--color-accent-strong` | `#1D4ED8` | Hover de los botones primarios (texto blanco) | 6.70:1 |
+| `--color-ink` | `#182334` | Texto principal | 15.80:1 / 14.73:1 sobre canvas |
+| `--color-muted` | `#64748B` | Texto secundario **solo sobre superficies blancas** | 4.76:1 sobre blanco; **4.43:1 sobre canvas (no AA)** |
+| `--color-muted-strong` | `#475569` | Texto secundario **sobre el fondo canvas** (p. ej., la descripción de la página) | 7.06:1 sobre canvas |
+| `--color-line` | `#E2E8F0` | Bordes y separadores decorativos (tarjetas, panel, filas) | Decorativo |
+| `--color-control` | `#8A94A6` | Borde de los controles de formulario (búsqueda y selector) | 3.06:1 (WCAG 1.4.11) |
+
+Badges (`STATUS_META.badgeClass`, verificados): ACTIVE `bg-green-100 text-green-800` 6.45:1 · PENDING `bg-amber-100 text-amber-900` 8.17:1 · BLOCKED `bg-red-100 text-red-800` 6.86:1. El punto (`dotClass`) es decorativo.
+
+**Convenciones:**
+- **Tipografía:** la pila del sistema que Tailwind define por defecto (`font-sans`), sin fuentes externas. Escala: `text-xs` (encabezados de tabla, badges), `text-sm` (cuerpo), `text-lg` (h2), `text-2xl` (h1 y valores del resumen, con `tabular-nums`). Pesos `font-medium` y `font-semibold`.
+- **Radio:** `rounded-lg` (8 px) en controles, botones y tarjetas de cliente; `rounded-xl` (12 px) en el panel y las tarjetas del resumen; `rounded-full` en badges y avatares.
+- **Sombras:** mínimas; solo `shadow-xs` en el panel y las tarjetas del resumen.
+- **Espaciado:** escala de Tailwind (múltiplos de 4 px): `gap-3`/`gap-4`, `p-4`, `md:p-6`, separación entre secciones `space-y-6`/`md:space-y-8`.
+- **Contenedor:** `max-w-7xl` (1280 px), centrado, con `px-4 md:px-6 lg:px-8`.
+- **Breakpoints:** `md` (768 px) para tabla frente a tarjetas y filtros en fila; `lg` (1024 px) para el resumen de 4 columnas.
+- **Iconos:** SVG inline (`viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`, `stroke-width="1.5"` o `"2"`), con `aria-hidden="true"` y `focusable="false"`. Sin librerías de iconos.
+- **Foco:** en todo elemento interactivo, `focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`; los controles de formulario cambian además el borde a `border-accent`.
+- **Interacción:** hover de fila `hover:bg-canvas/60` (mantiene AA para `text-muted`); botones primarios `bg-accent text-white hover:bg-accent-strong`. No se usan opacidades sobre `accent` con texto blanco, porque bajan el contraste de AA.
+- **Prohibido:** colores hexadecimales arbitrarios en las clases (se usan los tokens), fuentes o imágenes externas, sidebar, gráficas y controles sin funcionalidad.

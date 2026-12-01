@@ -18,9 +18,9 @@
 | [x] | FE-02 | P0 | Tipos, lógica de dominio y formato + tests | FE-01 | 02, 03 |
 | [x] | FE-03 | P0 | API mock `GET /api/customers` | FE-02 | 08 |
 | [x] | FE-04 | P0 | Cliente HTTP `api.ts` + tests | FE-02 | 07 |
-| [ ] | FE-05 | P0 | Componentes de presentación (responsive y accesibles) | FE-02 | 04, 06, 11 |
-| [ ] | FE-06 | P0 | Componentes de estado | FE-01 | 05, 11 |
-| [ ] | FE-07 | P0 | Página Customer Dashboard + verificación responsive y a11y | FE-03, FE-04, FE-05, FE-06 | 01–06, 11 |
+| [ ] | FE-05 | P0 | Sistema visual (tokens) y componentes de presentación, incluido `CustomerSummary` | FE-02 | 04, 06, 11, 16 |
+| [ ] | FE-06 | P0 | Componentes de estado con la misma dirección visual | FE-05 | 05, 11 |
+| [ ] | FE-07 | P0 | Layout + página Customer Dashboard + verificación visual, responsive y a11y | FE-03, FE-04, FE-05, FE-06 | 01–06, 11, 16 |
 | [ ] | FE-08 | P0 | README | FE-07 | 10 |
 | [ ] | FE-09 | P1 | Detalle de cliente | FE-07 | 12 |
 | [ ] | FE-10 | P1 | Pulido de accesibilidad y responsive | FE-07 | 14 |
@@ -65,23 +65,46 @@
   - `getCustomer` queda para FE-09.
 - **AC:** FE-AC-07.
 
-### FE-05 · P0 · Componentes de presentación
-- **Entregables:** `StatusBadge`, `CustomerFilters`, `CustomerTable` y `CustomerCardList`.
-- **Requisitos incluidos:** RWD-1…3 y A11Y-1…4 y 6 aplicados en el markup y las clases.
-- **AC:** FE-AC-04; aporta a FE-AC-06 y FE-AC-11.
+### FE-05 · P0 · Sistema visual y componentes de presentación
+- **Entregables:**
+  - Tokens de ARCHITECTURE §9 en `src/app.css` (`@theme`) y estilos base de `body` (`bg-canvas text-ink antialiased`).
+  - `STATUS_META.dotClass`, `summarizeCustomers()` y `getInitials()`, con sus tests.
+  - Componentes `StatusBadge`, `CustomerSummary`, `CustomerFilters`, `CustomerTable` y `CustomerCardList` (ARCHITECTURE §5 y §9).
+  - `components/components.test.ts` (render SSR).
+- **Fuera de alcance:** layout, página, estados (FE-06), "Ver detalle" (FE-09).
+- **Requisitos incluidos:** RWD-1…5 y A11Y-1…4, 6 y 8 aplicados en el markup y las clases.
+- **AC:** FE-AC-04 y FE-AC-16 (unidad y SSR); aporta a FE-AC-06 y FE-AC-11. La verificación visual se hace en FE-07.
 
 ### FE-06 · P0 · Componentes de estado
-- **Entregables:** `LoadingState`, `ErrorState` y `EmptyState` (variantes `no-data` y `no-results`).
+- **Entregables:**
+  - `LoadingState` (variantes `summary` y `list`), `ErrorState` y `EmptyState` (variantes `no-data` y `no-results`), con la dirección visual de §9.
+  - Sus casos en `components/components.test.ts`.
 - **AC:** aporta a FE-AC-05 y FE-AC-11.
 
-### FE-07 · P0 · Página del dashboard
-- **Entregables:** `routes/+page.svelte` con el estado de ARCHITECTURE §6, UI-1…6, `aria-busy`, contador con `aria-live` y `<title>`.
-- **Verificación manual obligatoria** (se documenta en el reporte):
+### FE-07 · P0 · Layout y página del dashboard
+- **Entregables:**
+  - `routes/+layout.svelte`: encabezado con la identidad y contenedor de 1280 px (ARCHITECTURE §6, punto 4).
+  - `routes/+page.svelte` con el estado y la composición de ARCHITECTURE §6, UI-1…6, `aria-busy`, contador con `aria-live` y `<title>`.
+  - `PUBLIC_API_BASE_URL` se importa de `$app/env/public` y se pasa a `listCustomers`.
+- **Verificación funcional obligatoria** (se documenta en el reporte):
   1. `MOCK_SCENARIO` en `ok`, `empty` y `error`, incluido "Reintentar".
-  2. Filtro, búsqueda, combinación de ambos y "Limpiar filtros".
-  3. Anchos de 375, 768 y 1280 px.
-  4. Recorrido completo con teclado (Tab, Shift+Tab, Enter) con el foco visible.
-- **AC:** FE-AC-01…06 y FE-AC-11.
+  2. Filtro, búsqueda, combinación de ambos y "Limpiar filtros"; el resumen no cambia al filtrar.
+  3. Recorrido con teclado (Tab, Shift+Tab, Enter, flechas en el selector) con el foco visible en encabezado, búsqueda, selector y botones.
+- **Verificación visual obligatoria** (capturas headless con Microsoft Edge, sin dependencias; se adjuntan las rutas de las imágenes):
+  - Comando por ancho: `msedge --headless=new --disable-gpu --hide-scrollbars --virtual-time-budget=3000 --window-size=<ancho>,1400 --screenshot=<ruta>.png http://localhost:5173/`.
+  - Anchos: **375, 768, 1024 y 1280 px**, en el escenario `ok`. Además, 375 y 1280 en `empty` y `error`. El estado de carga se captura con `--virtual-time-budget=100`.
+  - **Checklist visual:**
+    1. Sin scroll horizontal en ningún ancho; contenido centrado con un máximo de 1280 px.
+    2. Tarjetas de cliente por debajo de 768 px y tabla desde 768 px.
+    3. Resumen en 2 columnas por debajo de 1024 px y en 4 desde 1024 px, con cifras correctas.
+    4. Filtros apilados en 375 y en una fila desde 768.
+    5. El email largo de la semilla se ajusta sin desbordar en tabla y tarjetas.
+    6. Badges con punto y texto legibles; avatares con iniciales.
+    7. Radios de 8 a 12 px y sombras mínimas.
+    8. Texto secundario legible sobre el canvas (`muted-strong`).
+    9. Carga con skeletons y sin cifras; error sin resumen y con "Reintentar"; vacío sin filtros.
+  - Comprobación automática del desbordamiento horizontal: abrir la página en el navegador a 375 px y verificar en la consola que `document.documentElement.scrollWidth <= window.innerWidth`.
+- **AC:** FE-AC-01…06, FE-AC-11 y FE-AC-16.
 
 ### FE-08 · P0 · README
 - **Contenido:**
@@ -94,8 +117,9 @@
   - Escenarios del mock (`MOCK_SCENARIO`).
   - Cómo conectar con `customer-api` (`PUBLIC_API_BASE_URL` y `CORS_ORIGINS`).
   - Estructura.
-  - Decisiones técnicas (D1–D12, resumidas).
+  - Decisiones técnicas (D1–D14, resumidas), incluida la dirección visual.
   - Límites conocidos.
+  - Nota para Windows: si `npm run test` informa "no tests" o "Vitest failed to find the current suite", ejecutarlo desde una ruta con la unidad en mayúscula (`C:\…`; por ejemplo, desde PowerShell o tras `cd C:\…`). Es una limitación de Vitest con la letra de unidad en minúscula, no del proyecto.
 - **AC:** FE-AC-10.
 
 ### FE-09 · P1 · Detalle

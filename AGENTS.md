@@ -55,6 +55,7 @@ Escenarios del mock: define `MOCK_SCENARIO=ok|empty|error` en `.env` y reinicia 
   - estado de la app con `$app/state`; `$app/stores` no existe;
   - enlaces y navegación internos con `resolve()` de `$app/paths`; los IDs de ruta llevan `/` inicial (`resolve('/customers/[id]', { id })`);
   - la configuración de SvelteKit vive en `vite.config.ts`; no crees `svelte.config.js`.
+- **Sistema visual:** usa los tokens y convenciones de ARCHITECTURE §9 (`bg-canvas`, `bg-surface`, `text-ink`, `text-muted`, `text-muted-strong`, `border-line`, `border-control`, `bg-accent`…). No uses colores hexadecimales arbitrarios en las clases. `text-muted` solo sobre superficies blancas; sobre el canvas, `text-muted-strong`. Iconos como SVG inline con `aria-hidden="true"`.
 - **Tailwind CSS v4:** utilidades en el markup y `@import 'tailwindcss'` en `src/app.css`. No crees `tailwind.config.js` salvo aprobación. Mobile-first (`md:` desde 768 px). Escribe las clases completas y literales (no las construyas concatenando cadenas) para que Tailwind las detecte.
 - **Separación:**
   - la lógica va en `src/lib/*.ts` como funciones puras y probadas;
