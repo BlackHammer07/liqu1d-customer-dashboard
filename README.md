@@ -34,12 +34,10 @@ Las versiones exactas están fijadas en `package-lock.json`.
 ## Instalación desde cero
 
 ```bash
-git clone <URL-DEL-REPOSITORIO>
-cd customer-dashboard
+git clone https://github.com/BlackHammer07/liqu1d-customer-dashboard.git
+cd liqu1d-customer-dashboard
 npm ci
 ```
-
-> Sustituye `<URL-DEL-REPOSITORIO>` por la URL real del repositorio cuando esté disponible.
 
 `npm ci` instala exactamente las versiones de `package-lock.json`.
 
@@ -134,7 +132,7 @@ Qué se ve en cada escenario:
 
 ## Conectar con el backend real (`customer-api`)
 
-1. Arranca `customer-api` en el puerto 8000 siguiendo su README. Su `CORS_ORIGINS` por defecto ya permite `http://localhost:5173`.
+1. Arranca [`customer-api`](https://github.com/BlackHammer07/liqu1d-customer-api) en el puerto 8000 siguiendo su README. Su `CORS_ORIGINS` por defecto ya permite `http://localhost:5173`.
 2. Arranca el frontend apuntando al backend.
 
 PowerShell:
